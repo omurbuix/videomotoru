@@ -1,0 +1,46 @@
+<?php
+// Video ve kapakları yalnızca sahibine gönderir; ileri sarma için Range destekler.
+declare(strict_types=1);
+
+function medya_gonder(): never
+{
+    $v = videom((int)($_GET['id'] ?? 0));
+    session_write_close();
+    $kapak = ($_GET['t'] ?? '') === 'kapak';
+    $ad = $kapak ? $v['kapak'] : $v['dosya'];
+    $yol = depo(($kapak ? 'kapak/' : 'video/') . $ad);
+    if (!$ad || !is_file($yol)) { http_response_code(404); exit('Dosya bulunamadı.'); }
+
+    $boyut = filesize($yol);
+    $uz = strtolower(pathinfo($v['dosya_adi'], PATHINFO_EXTENSION));
+    header('Content-Type: ' . ($kapak ? 'image/jpeg' : (UZANTILAR[$uz] ?? 'application/octet-stream')));
+    header('Cache-Control: private, max-age=86400');
+    header('Accept-Ranges: bytes');
+    header('X-Accel-Buffering: no');
+    if (isset($_GET['indir'])) header("Content-Disposition: attachment; filename=\"video.$uz\"; filename*=UTF-8''" . rawurlencode($v['dosya_adi']));
+    $bas = 0;
+    $son = $boyut - 1;
+    if (preg_match('/^bytes=(\d*)-(\d*)$/', $_SERVER['HTTP_RANGE'] ?? '', $m) && $m[1] . $m[2] !== '') {
+        if ($m[1] === '') $bas = max(0, $boyut - (int)$m[2]);
+        else { $bas = (int)$m[1]; if ($m[2] !== '') $son = min($son, (int)$m[2]); }
+        if ($bas > $son) { http_response_code(416); header("Content-Range: bytes */$boyut"); exit; }
+        http_response_code(206);
+        header("Content-Range: bytes $bas-$son/$boyut");
+    }
+    header('Content-Length: ' . ($son - $bas + 1));
+    if ($_SERVER['REQUEST_METHOD'] === 'HEAD') exit;
+
+    set_time_limit(0);
+    ini_set('zlib.output_compression', '0');
+    while (ob_get_level()) ob_end_clean();
+    $f = fopen($yol, 'rb');
+    fseek($f, $bas);
+    for ($kalan = $son - $bas + 1; $kalan > 0 && !connection_aborted();) {
+        $p = fread($f, min(1048576, $kalan));
+        if ($p === false || $p === '') break;
+        echo $p;
+        flush();
+        $kalan -= strlen($p);
+    }
+    exit;
+}

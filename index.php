@@ -1,0 +1,50 @@
+<?php
+declare(strict_types=1);
+foreach (['cekirdek', 'youtube', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
+
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('X-Robots-Tag: noindex, nofollow');
+header('Referrer-Policy: same-origin');
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://*.ggpht.com https://*.googleusercontent.com https://i.ytimg.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'");
+
+$json = isset($_SERVER['HTTP_X_CSRF']);
+try {
+    oturum_ac();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $ad = $_GET['islem'] ?? $_POST['islem'] ?? '';
+        islem_calistir(is_string($ad) ? $ad : '');
+    }
+    header('Cache-Control: no-store');
+    $s = is_string($_GET['s'] ?? null) ? $_GET['s'] : '';
+    if (!ben()) {
+        if ($s === 'medya') { http_response_code(403); exit; }
+        $s === 'kayit' && sistem('kayit_acik') === '1' ? s_kayit() : s_giris();
+        exit;
+    }
+    match ($s) {
+        'kanal' => s_kanal(kanalim((int)($_GET['id'] ?? 0))),
+        'video' => s_video(),
+        'medya' => medya_gonder(),
+        'ara' => s_ara(),
+        'hesap' => s_hesap(),
+        'yardim' => ben()['yonetici'] ? s_yardim() : s_kanallar(),
+        'kullanicilar' => ben()['yonetici'] ? s_kullanicilar() : s_kanallar(),
+        default => s_kanallar(),
+    };
+} catch (Hata $e) {
+    if ($json) json(['tamam' => false, 'hata' => $e->getMessage()], $e->getCode() ?: 422);
+    if (($_GET['s'] ?? '') === 'medya') { http_response_code(404); exit; }
+    $_SESSION['hata'] = $e->getMessage();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $_SESSION['eski'] = array_intersect_key($_POST, ['ad' => 1, 'eposta' => 1, 'link' => 1, 'notlar' => 1]) + ['islem' => $_POST['islem'] ?? ''];
+        $q = parse_url($_SERVER['HTTP_REFERER'] ?? '', PHP_URL_QUERY);
+        git('index.php' . ($q ? '?' . $q : ''));
+    }
+    git('index.php');
+} catch (Throwable $e) {
+    error_log((string)$e);
+    if ($json) json(['tamam' => false, 'hata' => 'Sunucuda bir sorun oluştu.'], 500);
+    http_response_code(500);
+    echo 'Sunucuda bir sorun oluştu. Ayrıntı sunucunun hata kaydında.';
+}
