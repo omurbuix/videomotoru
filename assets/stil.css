@@ -776,3 +776,10 @@ td.s small{display:block;font-weight:550;font-size:.83rem}
 .y-bagla{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.7rem 1.2rem}
 .y-bagla p{flex:1 1 320px}
 #d-sablon summary{cursor:pointer;font-weight:600;padding:.4rem 0}
+.disarda main:has(.metin-sayfa){width:min(780px,100%)}
+.metin-sayfa{width:100%;line-height:1.6;padding:1.6rem clamp(1.1rem,4vw,2.2rem)}
+.metin-sayfa h2{margin:1.3rem 0 .3rem}
+.metin-sayfa h1+p{margin-top:.6rem}
+.metin-sayfa p+p{margin-top:.6rem}
+.metin-sayfa ul{padding-left:1.2rem;display:grid;gap:.3rem}
+.disarda main>p{text-align:center}

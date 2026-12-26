@@ -149,6 +149,7 @@ function s_giris(): void
   </form>
 </div>
 <?php if (sistem('kayit_acik') === '1'): ?><p class="soluk">Hesabın yok mu? <a href="index.php?s=kayit">Üye ol</a></p><?php endif;
+    echo '<p class="soluk">YouTube kanallarının filmlerini saklama, planlama ve yönetme paneli. <a href="gizlilik.php">Gizlilik politikası</a></p>';
     alt();
 }
 function s_kayit(): void

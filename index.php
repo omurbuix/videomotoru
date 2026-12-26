@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-foreach (['cekirdek', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'seri', 'gelir', 'yorum', 'analiz', 'gorsel', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'seri', 'gelir', 'yorum', 'analiz', 'gorsel', 'gizlilik', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -19,6 +19,7 @@ try {
     }
     header('Cache-Control: no-store');
     $s = is_string($_GET['s'] ?? null) ? $_GET['s'] : '';
+    if ($s === 'gizlilik') { s_gizlilik(); exit; }
     if (!ben()) {
         if ($s === 'medya') { http_response_code(403); exit; }
         if ($b = iki_bekleyen()) { s_iki_giris($b); exit; }
