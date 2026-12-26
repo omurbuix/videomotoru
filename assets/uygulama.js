@@ -602,3 +602,97 @@ document.querySelectorAll('[data-cl]').forEach(k => {
   });
 });
 $('#cl-sec')?.addEventListener('change', e => document.querySelectorAll('[data-cl]').forEach(k => { k.hidden = k.dataset.cl !== e.target.value; }));
+
+/* ---------- Sağ altta canlı yükleme kutusu ---------- */
+if (document.body.classList.contains('icerde')) {
+  const isler = new Map(), sayfa = new URLSearchParams(location.search);
+  const bellek = { al() { try { return JSON.parse(sessionStorage.akis || '{}'); } catch { return {}; } }, yaz(o) { try { sessionStorage.akis = JSON.stringify(o); } catch { /* gizli pencere */ } } };
+  const eski = bellek.al(), gizli = new Set(eski.gizli || []), gorulen = new Set(eski.gorulen || []);
+  let kucuk = !!eski.kucuk, kutu, saat, ilk = true;
+  (eski.suren || []).forEach(id => isler.set(id, { ornek: [] }));
+  const el = (t, c, m) => { const e = document.createElement(t); if (c) e.className = c; if (m !== undefined) e.textContent = m; return e; };
+  const boy = b => b >= 1073741824 ? (b / 1073741824).toFixed(1).replace('.', ',') + ' GB' : Math.round(b / 1048576) + ' MB';
+  const suren = h => h === 'geliyor' || h === 'gidiyor' || h === 'bekliyor' || h === 'gbekliyor';
+  const YAZI = { geliyor: 'Panele geliyor', gidiyor: "YouTube'a gidiyor", bekliyor: 'Durakladı, devamı bekleniyor', gbekliyor: 'Durakladı, kendiliğinden sürecek', geldi: 'Panele geldi', gitti: "YouTube'a gitti", hata: 'Durdu', iptal: 'İptal edildi' };
+  const kaydet = () => bellek.yaz({ kucuk, gizli: [...gizli], gorulen: [...gorulen], suren: [...isler].filter(([, i]) => !i.bitti).map(([id]) => id) });
+  // Bu sayfa aynı filmin yüzdesini zaten gösteriyorsa ikinci kez gösterilmez.
+  const burada = v => (sayfa.get('s') === 'video' && +sayfa.get('id') === v.id && ['#ilerleme', '#yt-ilerleme'].some(s => $(s) && !$(s).hidden)) || (sayfa.get('s') === 'toplu' && !v.claude && v.hal === 'geliyor');
+  const kur = () => {
+    kutu = el('section', 'akis'); kutu.setAttribute('aria-label', 'Süren yüklemeler');
+    const b = el('button', 'akis-ust'); b.type = 'button';
+    b.append(el('i', 'akis-nokta'), el('b'), el('strong'), el('span', 'akis-ok'));
+    b.onclick = () => { kucuk = !kucuk; kaydet(); ciz(); };
+    const duyuru = el('p', 'gizli'); duyuru.setAttribute('role', 'status');
+    kutu.append(b, el('ul'), duyuru);
+    document.body.append(kutu);
+  };
+  const satir = (v, i) => {
+    if (!i.li) {
+      i.li = el('li');
+      const a = el('a'); a.href = 'index.php?s=video&id=' + v.id;
+      const u = el('span', 'akis-ad'); u.append(el('b'), el('small'));
+      a.append(u, el('strong'));
+      const x = el('button', 'simge akis-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Kapat');
+      x.onclick = () => { gizli.add(v.id); isler.delete(v.id); kaydet(); ciz(); };
+      const p = el('progress'); p.max = 100; p.setAttribute('aria-label', v.ad + ' ilerlemesi');
+      i.li.append(a, x, p, el('p'));
+    }
+    const li = i.li, sur = suren(v.hal), y = v.toplam ? Math.floor(v.simdi / v.toplam * 100) : 0;
+    li.dataset.hal = v.hal;
+    $('.akis-ad b', li).textContent = v.ad;
+    $('.akis-ad small', li).textContent = v.kanal;
+    $('strong', li).textContent = sur ? '%' + y : v.hal === 'geldi' || v.hal === 'gitti' ? '✓' : '!';
+    $('progress', li).hidden = !sur; $('progress', li).value = y;
+    $('.akis-x', li).hidden = sur;
+    let n = v.hal === 'geliyor' && v.claude ? "Claude'dan geliyor" : YAZI[v.hal];
+    if (v.hal === 'hata' && v.not) n += ': ' + v.not;
+    if (sur && v.toplam) n += ', ' + boy(v.simdi) + ' / ' + boy(v.toplam);
+    // Hız, son bir dakikanın ortalamasıdır; parça parça geldiği için anlık hız zıplar.
+    const o = i.ornek, d = o.length > 1 ? (o[o.length - 1][0] - o[0][0]) / 1000 : 0, h = d >= 6 ? (v.simdi - o[0][1]) / d : 0;
+    if (h > 0 && (v.hal === 'geliyor' || v.hal === 'gidiyor')) { const k = (v.toplam - v.simdi) / h; n += k < 60 ? ', bir dakikadan az kaldı' : ', yaklaşık ' + (k >= 5400 ? Math.round(k / 3600) + ' saat' : Math.round(k / 60) + ' dakika') + ' kaldı'; }
+    $('p', li).textContent = n;
+    return li;
+  };
+  const ciz = () => {
+    const l = [...isler.values()].filter(i => i.v && !burada(i.v));
+    if (!l.length) { if (kutu) kutu.hidden = true; return; }
+    if (!kutu) kur();
+    kutu.hidden = false;
+    const s = l.filter(i => suren(i.v.hal)), gelen = s.filter(i => /^(geliyor|bekliyor)$/.test(i.v.hal)).length;
+    kutu.classList.toggle('kucuk', kucuk);
+    kutu.classList.toggle('dur', !s.some(i => i.v.hal === 'geliyor' || i.v.hal === 'gidiyor'));
+    const ust = $('.akis-ust', kutu);
+    ust.setAttribute('aria-expanded', !kucuk);
+    $('b', ust).textContent = !s.length ? (l.some(i => i.v.hal === 'hata') ? 'Bir video durdu' : 'Tamamlandı') : gelen === s.length ? (gelen > 1 ? gelen + ' yeni video geliyor' : 'Yeni video geliyor') : gelen ? s.length + ' video işleniyor' : (s.length > 1 ? s.length + ' video ' : 'Video ') + "YouTube'a gidiyor";
+    const t = s.reduce((a, i) => a + i.v.toplam, 0);
+    $('strong', ust).textContent = kucuk && t ? '%' + Math.floor(s.reduce((a, i) => a + i.v.simdi, 0) / t * 100) : '';
+    const ul = $('ul', kutu), yeni = l.map(i => satir(i.v, i));
+    if (yeni.length !== ul.children.length || yeni.some((e, n) => ul.children[n] !== e)) ul.replaceChildren(...yeni);
+  };
+  const bak = async () => {
+    clearTimeout(saat);
+    if (document.hidden) return; // Sekmeye dönünce hemen bakılır
+    try {
+      const sor = [...isler].filter(([, i]) => !i.bitti).map(([id]) => id).join(',');
+      const c = await fetch('index.php?s=akis' + (sor ? '&sor=' + sor : ''));
+      if (c.status === 403) return; // Oturum kapanmış
+      const j = await c.json(), simdi = Date.now(), gelenler = new Set();
+      for (const v of j.isler || []) {
+        gelenler.add(v.id);
+        if (suren(v.hal)) { if (gizli.delete(v.id)) kaydet(); } else if (gizli.has(v.id)) continue;
+        const i = isler.get(v.id) || { ornek: [] };
+        if (i.v && (i.v.hal !== v.hal || v.simdi < i.v.simdi)) i.ornek = [];
+        i.v = v; i.bitti = !suren(v.hal);
+        if (!i.bitti) { i.ornek.push([simdi, v.simdi]); while (i.ornek.length > 2 && simdi - i.ornek[0][0] > 60000) i.ornek.shift(); }
+        isler.set(v.id, i);
+        if (suren(v.hal) && !gorulen.has(v.id)) { gorulen.add(v.id); kucuk = false; if (!ilk) setTimeout(() => kutu && ($('[role=status]', kutu).textContent = 'Yeni video geliyor: ' + v.ad), 100); }
+        if (v.hal === 'geldi' || v.hal === 'gitti') gorulen.delete(v.id);
+      }
+      for (const [id, i] of isler) if (!gelenler.has(id) && !i.bitti) isler.delete(id);
+      ilk = false; kaydet(); ciz();
+    } catch { /* bağlantı gelince yeniden denenir */ }
+    saat = setTimeout(bak, [...isler.values()].some(i => !i.bitti) ? 3000 : 12000);
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) bak(); });
+  bak();
+}

@@ -151,6 +151,46 @@ function canli_karti(): void
 <section class="panel canli"><div class="panel-ust"><div class="pb"><span class="ib r-turuncu"><?= ikon('nabiz') ?></span><div><h2>Canlı akış</h2><p class="soluk">Yorumlar, yayınlar ve Claude'un yaptıkları</p></div></div><span class="canli-n"><i></i>Canlı</span></div><ul id="canli"><?= $o ?></ul></section>
 <?php }
 
+/* ---------- Sağ alttaki canlı yükleme kutusu ---------- */
+
+/** Şu an panele gelen ya da YouTube'a giden filmler. $sor: az önce sürüyordu, sonucu merak edilenler. */
+function akis_liste(array $sor): array
+{
+    $kid = ben()['id'];
+    $l = sorgu("SELECT v.id, v.baslik, v.dosya, v.link, v.yuk_boyut, v.yuk_iz, v.oto_hata, k.ad kanal, g.oturum, g.konum, g.toplam, TIMESTAMPDIFF(SECOND, g.zaman, NOW()) g_yas, u.hata u_hata, u.zaman u_zaman
+        FROM videolar v JOIN kanallar k ON k.id=v.kanal_id LEFT JOIN yt_gonderim g ON g.video_id=v.id AND g.oturum<>'' LEFT JOIN uzak_al u ON u.video_id=v.id
+        WHERE (k.kullanici_id=? OR k.id IN (SELECT kanal_id FROM ekip WHERE kullanici_id=? AND yetki IN ('yukle','hepsi')))
+        AND (v.yuk_boyut>0 OR g.video_id IS NOT NULL" . ($sor ? ' OR v.id IN (' . implode(',', array_map('intval', $sor)) . ')' : '') . ') ORDER BY v.id DESC LIMIT 60', [$kid, $kid])->fetchAll();
+    clearstatcache();
+    $o = [];
+    foreach ($l as $v) {
+        $s = ['id' => (int)$v['id'], 'ad' => $v['baslik'], 'kanal' => $v['kanal'], 'claude' => $v['yuk_iz'] === 'api' || str_starts_with($v['yuk_iz'], 'link')];
+        $f = depo('yarim/' . $v['id'] . '.part');
+        if ($v['yuk_boyut'] > 0 && is_file($f)) {
+            $yas = time() - filemtime($f);
+            if ($v['u_hata'] && time() - strtotime($v['u_zaman']) < 1800) $s += ['hal' => 'hata', 'not' => $v['u_hata']];
+            else $s += ['hal' => $yas > 120 ? 'bekliyor' : 'geliyor'];
+            $s += ['simdi' => (int)filesize($f), 'toplam' => (int)$v['yuk_boyut']];
+        } elseif ($v['oturum']) {
+            $yas = (int)$v['g_yas'];
+            $s += $v['oto_hata'] !== '' ? ['hal' => 'hata', 'not' => $v['oto_hata']] : ['hal' => $yas > 180 ? 'gbekliyor' : 'gidiyor'];
+            $s += ['simdi' => (int)$v['konum'], 'toplam' => (int)$v['toplam']];
+        } elseif (in_array((int)$v['id'], $sor, true)) {
+            $s += $v['link'] !== '' ? ['hal' => 'gitti'] : ($v['oto_hata'] !== '' ? ['hal' => 'hata', 'not' => $v['oto_hata']] : ['hal' => $v['dosya'] !== '' ? 'geldi' : 'iptal']);
+            $yas = 0;
+        } else continue;
+        // Uzun süredir kıpırdamayan yarım yüklemeler kutuyu işgal etmesin; film sayfasında zaten yazıyor.
+        if ($yas < 1800 || in_array((int)$v['id'], $sor, true)) $o[] = $s;
+    }
+    return array_slice($o, 0, 12);
+}
+function s_akis(): never
+{
+    session_write_close();
+    $sor = is_string($_GET['sor'] ?? null) ? array_slice(array_filter(array_map('intval', explode(',', $_GET['sor']))), 0, 12) : [];
+    json(['tamam' => true, 'isler' => akis_liste(array_values($sor))]);
+}
+
 /* ---------- Film panosu ---------- */
 
 const PANO = ['fikir' => ['Dosya bekliyor', 'mavi', 'Dosyası henüz yüklenmemiş'], 'taslak' => ['Hazırlanıyor', 'mor', 'Dosyası var, bilgileri tamamlanıyor'], 'hazir' => ['Yayına hazır', 'sari', 'Göndermeyi ya da yayın gününü bekliyor'], 'sirada' => ['YouTube\'da', 'turuncu', 'Gönderildi, yayın saatini bekliyor'], 'yayinda' => ['Yayında', 'yesil', 'Son yayınlananlar']];

@@ -21,18 +21,18 @@ try {
     $s = is_string($_GET['s'] ?? null) ? $_GET['s'] : '';
     if ($s === 'gizlilik') { s_gizlilik(); exit; }
     if (!ben()) {
-        if ($s === 'medya') { http_response_code(403); exit; }
+        if (in_array($s, ['medya', 'akis'], true)) { http_response_code(403); exit; }
         if ($b = iki_bekleyen()) { s_iki_giris($b); exit; }
         $s === 'kayit' && sistem('kayit_acik') === '1' ? s_kayit() : s_giris();
         exit;
     }
     if (iki_eksik()) {
         // Doğrulama kurulmadan hiçbir sayfa ve dosya açılmaz.
-        if (in_array($s, ['medya', 'ara'], true)) { http_response_code(403); exit; }
+        if (in_array($s, ['medya', 'ara', 'akis'], true)) { http_response_code(403); exit; }
         match ($s) { 'dogrulama' => s_dogrulama(), 'telegram' => s_telegram(), default => s_iki_sec() };
         exit;
     }
-    if (iki_var(ben()) && ben()['iki_yedek'] === null && !in_array($s, ['medya', 'ara'], true)) { s_yedek(); exit; }
+    if (iki_var(ben()) && ben()['iki_yedek'] === null && !in_array($s, ['medya', 'ara', 'akis'], true)) { s_yedek(); exit; }
     if (PHP_SAPI !== 'cli' && sistem('site_adresi') !== site_adresi() && ben()['yonetici']) sistem_yaz('site_adresi', site_adresi());
     if ($s === '' && ben()['kur']) { s_kur(); exit; }
     match ($s) {
@@ -41,6 +41,7 @@ try {
         'claude' => s_claude(),
         'pano' => s_pano(),
         'canli' => s_canli(),
+        'akis' => s_akis(),
         'rakipler' => s_rakipler(),
         'ekip' => s_ekip(),
         'uye' => ben()['yonetici'] ? s_uye() : s_kanallar(),
