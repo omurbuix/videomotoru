@@ -107,6 +107,55 @@ renkDugme.forEach(b => {
   });
 });
 
+document.querySelectorAll('[data-gorunum]').forEach(b => {
+  const k = document.documentElement, a = b.dataset.gorunum;
+  const isaretle = () => document.querySelectorAll(`[data-gorunum="${a}"]`).forEach(x => x.setAttribute('aria-pressed', x.dataset.deger === (k.dataset[a] || '')));
+  isaretle();
+  b.addEventListener('click', () => {
+    if (b.dataset.deger) k.dataset[a] = b.dataset.deger; else delete k.dataset[a];
+    try { localStorage.setItem('g-' + a, b.dataset.deger); } catch { /* seçim bu sayfayla sınırlı kalır */ }
+    isaretle();
+    dispatchEvent(new Event('resize'));
+  });
+});
+
+/* ---------- Canlı merkez: geri sayım ve akış ---------- */
+{
+  const g = $('[data-geri]');
+  const say = () => {
+    const s = Math.floor(g.dataset.geri - Date.now() / 1000);
+    if (s <= 0) { g.textContent = 'Yayın saati geldi'; return; }
+    const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    g.textContent = (d ? d + ' gün ' : '') + h + ' saat ' + (d ? '' : m + ' dakika ') + 'sonra yayında';
+  };
+  if (g) { say(); setInterval(say, 30000); }
+  const c = $('#canli');
+  if (c) setInterval(async () => {
+    if (document.hidden) return;
+    try { const j = await (await fetch('index.php?s=canli')).json(); if (j.html && j.html !== c.dataset.son) { c.innerHTML = j.html; c.dataset.son = j.html; } } catch { /* bağlantı gelince yeniden denenir */ }
+  }, 45000);
+}
+
+/* ---------- Film panosu ---------- */
+if ($('.pano')) {
+  let film = null;
+  const tasi = async (id, yer, d) => {
+    if (d) d.disabled = true;
+    try { await gonder('pano', alanlar({ id, yer })); location.reload(); }
+    catch (h) { if (d) d.disabled = false; const u = $('#pano-hata'); u.textContent = h.message; u.hidden = false; u.scrollIntoView({ block: 'center' }); }
+  };
+  document.querySelectorAll('[data-pano-tasi]').forEach(b => b.addEventListener('click', () => tasi(b.dataset.id, b.dataset.panoTasi, b)));
+  document.querySelectorAll('[data-pano-film]').forEach(f => {
+    f.addEventListener('dragstart', e => { film = f; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', f.dataset.panoFilm); f.classList.add('tasiniyor'); });
+    f.addEventListener('dragend', () => { f.classList.remove('tasiniyor'); film = null; });
+  });
+  document.querySelectorAll('[data-pano]').forEach(s => {
+    s.addEventListener('dragover', e => { if (film && !s.contains(film)) { e.preventDefault(); s.classList.add('ustunde'); } });
+    s.addEventListener('dragleave', e => { if (!s.contains(e.relatedTarget)) s.classList.remove('ustunde'); });
+    s.addEventListener('drop', e => { if (!film) return; e.preventDefault(); s.classList.remove('ustunde'); tasi(film.dataset.panoFilm, s.dataset.pano); });
+  });
+}
+
 /* ---------- Hızlı arama (Ctrl K) ---------- */
 const palet = $('#palet');
 if (palet) {
@@ -477,8 +526,7 @@ if (sayfa) {
 }
 
 /* ---------- Toplam izlenme sayacı ---------- */
-const sayac = $('[data-say]');
-if (sayac && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('[data-say]').forEach(sayac => {
   const son = +sayac.dataset.say, t0 = performance.now(), sure = 1400;
   const kare = t => {
     const o = Math.min(1, (t - t0) / sure);
@@ -486,7 +534,7 @@ if (sayac && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     if (o < 1) requestAnimationFrame(kare);
   };
   requestAnimationFrame(kare);
-}
+});
 
 /* ---------- Giriş doğrulaması ---------- */
 const qr = $('[data-qr]');

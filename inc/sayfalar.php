@@ -7,6 +7,9 @@ const IKONLAR = [
     'kisiler' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>',
     'kisi' => '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.7-4.200 3.500-6.500 7.500-6.500s6.800 2.300 7.500 6.500"/>',
     'cikis' => '<path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8M10 12h11M17.500 8.500L21 12l-3.500 3.500"/>',
+    'nabiz' => '<path d="M3 12h4l2.500-7 5 14 2.500-7h4"/>',
+    'pano' => '<rect x="3.500" y="4" width="4.500" height="16" rx="1.500"/><rect x="9.800" y="4" width="4.500" height="10" rx="1.500"/><rect x="16" y="4" width="4.500" height="13" rx="1.500"/>',
+    'ayar' => '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     'arti' => '<path d="M12 5v14M5 12h14"/>',
     'goz' => '<path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800"/>',
     'begeni' => '<path d="M7 11l4-8c1.600 0 2.600 1 2.600 2.600V9H19a2 2 0 0 1 2 2.300l-1.200 7A2 2 0 0 1 17.800 20H7zM7 11H3v9h4"/>',
@@ -95,6 +98,7 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
   <nav aria-label="Ana menü"><?php
     $menu('index.php', 'Genel bakış', ikon('ev'), 'kanallar');
     $menu('index.php?s=analiz', 'Analiz', ikon('grafik'), 'analiz');
+    $menu('index.php?s=pano', 'Film panosu', ikon('pano'), 'pano');
     $menu('index.php?s=takvim', 'Takvim', ikon('takvim'), 'takvim');
     $menu('index.php?s=yorumlar', 'Yorumlar', ikon('yorum'), 'yorumlar', bekleyen_yorum($k['id']));
     $menu('index.php?s=seriler', 'Seriler', ikon('seri'), 'seriler');
@@ -113,9 +117,15 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
   <?php if ($aktif === '' || $aktif[0] !== 'k' || !is_numeric(substr($aktif, 1))): ?><button class="ana" data-ac="ekle"><?= ikon('arti') ?><span>Film ekle</span></button><?php endif ?>
   <?php $yeni = okunmamis(); ?><a class="simge zil" href="index.php?s=bildirimler" aria-label="Bildirimler<?= $yeni ? ", $yeni yeni" : '' ?>" title="Bildirimler"><?= ikon('zil') ?><?php if ($yeni): ?><i><?= min(99, $yeni) ?></i><?php endif ?></a>
   <button class="simge" data-tema-dugme aria-label="Açık ya da koyu tema" title="Açık ya da koyu tema"><?= ikon('ay') ?></button>
+  <button class="simge" data-ac="d-gorunum" aria-label="Görünüm ayarları" title="Görünüm ayarları"><?= ikon('ayar') ?></button>
   <a class="kisi" href="index.php?s=hesap" aria-label="Hesabım" title="<?= h($k['ad']) ?>"><?= avatar($k) ?></a>
 </header>
-<dialog id="d-daha"><h2>Menü</h2><div class="secenek daha-liste"><?php foreach (array_filter([['kanal-ekle', 'Kanal ekle', 'arti'], ['seriler', 'Seriler', 'seri'], ['kazanc', 'Kazanç', 'para'], ['claude', 'Claude', 'yildiz'], ['bildirimler', 'Bildirimler', 'zil'], $k['yonetici'] ? ['kanallar', 'Tüm kanallar', 'liste'] : null, $k['yonetici'] ? ['kullanicilar', 'Yönetim', 'kisiler'] : null, ['hesap', 'Hesabım', 'kisi']]) as [$a, $b, $i]) echo '<a href="index.php?s=' . $a . '">' . ikon($i) . '<b>' . $b . '</b></a>' ?></div><div class="dugmeler"><button type="button" data-kapat>Kapat</button></div></dialog>
+<dialog id="d-gorunum"><div class="form"><div><h2>Görünüm</h2><p class="soluk">Seçimlerin bu cihazda hatırlanır.</p></div>
+  <div><h3>Panel rengi</h3><div class="renkler" role="group" aria-label="Panel rengi"><?php foreach (['mercan' => 'Mercan', 'mavi' => 'Mavi', 'yesil' => 'Yeşil', 'mor' => 'Mor', 'zeytin' => 'Zeytin'] as $a => $b): ?><button type="button" data-renk-sec="<?= $a ?>" aria-pressed="false"><i data-renk="<?= $a ?>"></i><?= $b ?></button><?php endforeach ?></div></div>
+  <div class="gr-menu"><h3>Menü</h3><div class="secim" role="group" aria-label="Menü"><button type="button" data-gorunum="menu" data-deger="" aria-pressed="true">Yazılı</button><button type="button" data-gorunum="menu" data-deger="dar" aria-pressed="false">Yalnız simge</button></div></div>
+  <div><h3>Sıklık</h3><div class="secim" role="group" aria-label="Sıklık"><button type="button" data-gorunum="sik" data-deger="" aria-pressed="true">Rahat</button><button type="button" data-gorunum="sik" data-deger="sik" aria-pressed="false">Sıkı</button></div></div>
+  <div class="dugmeler sag"><button type="button" class="ana" data-kapat>Tamam</button></div></div></dialog>
+<dialog id="d-daha"><h2>Menü</h2><div class="secenek daha-liste"><?php foreach (array_filter([['pano', 'Film panosu', 'pano'], ['kanal-ekle', 'Kanal ekle', 'arti'], ['seriler', 'Seriler', 'seri'], ['kazanc', 'Kazanç', 'para'], ['claude', 'Claude', 'yildiz'], ['bildirimler', 'Bildirimler', 'zil'], $k['yonetici'] ? ['kanallar', 'Tüm kanallar', 'liste'] : null, $k['yonetici'] ? ['kullanicilar', 'Yönetim', 'kisiler'] : null, ['hesap', 'Hesabım', 'kisi']]) as [$a, $b, $i]) echo '<a href="index.php?s=' . $a . '">' . ikon($i) . '<b>' . $b . '</b></a>' ?></div><div class="dugmeler"><button type="button" data-kapat>Kapat</button></div></dialog>
 <dialog id="palet" aria-label="Ara"><label class="ara"><?= ikon('ara') ?><input type="search" placeholder="Film, kanal ya da sayfa ara" aria-label="Ara" autocomplete="off"></label><div id="palet-liste"></div></dialog>
 <dialog id="ekle">
   <h2><?= $kanallar ? 'Hangi kanala eklensin?' : 'Önce bir kanal ekle' ?></h2>
@@ -306,20 +316,14 @@ function uretim_hatti(array $videolar): void
     $asamalar = ['dosyasiz' => ['Dosya bekliyor', 'yukle'], 'taslak' => ['Taslak', 'kalem'], 'hazir' => ['Yayına hazır', 'roket'], 'yayinda' => ['Yayında', 'onay']];
     $g = array_fill_keys(array_keys($asamalar), []);
     foreach ($videolar as $v) $g[asama($v)][] = $v;
-    // Üretimde film yoksa boş kutular yerine tek satırlık özet yeter.
-    $dolu = max(count($g['dosyasiz']), count($g['taslak']), count($g['hazir'])); ?>
-<section class="panel hat<?= $dolu ? '' : ' ozet' ?>">
-  <div class="panel-ust"><div><h2>Üretim hattı</h2><p class="soluk">Filmlerin şu an hangi aşamada</p></div></div>
+    ?>
+<section class="panel hat ozet">
+  <div class="panel-ust"><div><h2>Üretim hattı</h2><p class="soluk">Filmlerin şu an hangi aşamada</p></div><a class="soluk" href="index.php?s=pano">Panoyu aç</a></div>
   <div class="asamalar">
   <?php foreach ($asamalar as $a => [$ad, $ikon]): ?>
     <div class="asama <?= $a ?>">
       <div class="asama-ust"><span class="karo"><?= ikon($ikon) ?><b><?= count($g[$a]) ?></b></span></div>
       <h3><?= $ad ?></h3>
-      <?php foreach (array_slice($g[$a], 0, min(2, $dolu)) as $v): $u = kapak_url($v); ?>
-      <a href="index.php?s=video&id=<?= $v['id'] ?>"><span class="kare"><?= $u ? '<img src="' . h($u) . '" alt="" loading="lazy">' : ikon('video') ?></span><b><?= h($v['baslik']) ?></b><small><?= $v['izlenme'] !== null ? kisa($v['izlenme']) . ' izlenme' : h($v['kanal_ad']) ?></small></a>
-      <?php endforeach;
-      if ($dolu && count($g[$a]) > min(2, $dolu)) echo '<p class="soluk">+' . (count($g[$a]) - min(2, $dolu)) . ' film daha</p>';
-      if ($dolu && !$g[$a]) echo '<p class="asama-bos soluk">Bu aşamada film yok</p>' ?>
     </div>
   <?php endforeach ?>
   </div>
@@ -459,35 +463,20 @@ function s_kanallar(): void
     if (!$kanallar): if (ben()['baslangic']): ?>
 <div class="panel bos"><?= ikon('video') ?><h2>YouTube kanalını ekle</h2><p class="soluk">Linkini yapıştır, YouTube'daki videoların kapaklarıyla birlikte kendiliğinden gelsin.</p><a class="dugme ana" href="index.php?s=kanal-ekle"><?= ikon('arti') ?>Kanal ekle</a></div><?php endif ?>
 <?php else: yt_uyari(); ?>
-<dl class="kutular">
-  <?php kutu('goz', 'Toplam izlenme', sayi($topla('izlenme')), artis($kanallar, 'izlenme'));
-    kutu('kisiler', 'Toplam abone', sayi($topla('abone')), artis($kanallar, 'abone'));
-    kutu('video', 'Film', (string)count($videolar), "<p class=\"artis\">{$asama['yayinda']} tanesi yayında</p>");
-    kutu('depo', 'Depolama', boyut(kullanim(ben()['id'])), '<p class="artis">' . (ben()['kota_gb'] ? 'Kotan ' . ben()['kota_gb'] . ' GB' : 'Kota sınırı yok') . '</p>'); ?>
-</dl>
+<?php $oneri = oneriler($kanallar, $videolar);
+    merkez($kanallar, $videolar, $bekleyen, $oneri);
+    merkez_rakamlar($kanallar, $videolar); ?>
 <?php $pk = (bool)array_filter($kanallar, fn($x) => !$x['pk_acik'] && $x['abone'] !== null); ?>
 <div class="ust-iki<?= $pk ? '' : ' tek' ?>"><?php kazanc_karti($kanallar); ?><div class="sutun"><?php if (!akis_karti($kanallar, $videolar)) grafik($kanallar) ?></div></div>
-<?php $oneri = oneriler($kanallar, $videolar);
-    if ($oneri): ?><div class="panel-ust ara-ust"><h2>Sana öneriler</h2><a class="soluk" href="index.php?s=analiz">Hepsi Analiz'de</a></div><?php oneri_kartlari(array_slice($oneri, 0, 3)); endif ?>
+<?php if ($oneri): ?><div class="panel-ust ara-ust"><h2>Sana öneriler</h2><a class="soluk" href="index.php?s=analiz">Hepsi Analiz'de</a></div><?php oneri_kartlari(array_slice($oneri, 0, 3)); endif ?>
 <div class="ikiye">
   <div class="sutun"><?php nabiz_karti($kanallar, $videolar);
     if (count(akis_verisi($kanallar, $videolar)) >= 8) grafik($kanallar);
     uretim_hatti($videolar) ?></div>
   <div class="sutun">
   <?php topluluk();
-    yaklasanlar($videolar) ?>
-  <section class="panel">
-    <div class="panel-ust"><div><h2>Seni bekleyenler<?= $bekleyen ? ' <span class="sayac">' . count($bekleyen) . '</span>' : '' ?></h2></div></div>
-    <?php if ($bekleyen): ?><ul class="isler"><?php foreach (array_slice($bekleyen, 0, 5) as [$v, , $is, $ikon]): ?>
-      <li><a href="index.php?s=video&id=<?= $v['id'] ?>"><span class="karo-k"><?= ikon($ikon) ?></span><span><b><?= h($v['baslik']) ?></b><small><?= $is ?></small></span><?= ikon('ileri') ?></a></li>
-    <?php endforeach ?></ul><?php else: ?><p class="soluk ic">Bekleyen işin yok.</p><?php endif ?>
-  </section>
-  <section class="panel">
-    <div class="panel-ust"><h2>Kanallar</h2></div>
-    <ul class="kanallar"><?php foreach ($kanallar as $c): ?>
-      <li><a href="index.php?s=kanal&id=<?= $c['id'] ?>"><?= avatar($c) ?><span><b><?= h($c['ad']) ?></b><?php if ($c['yt_hata']): ?><small class="hata"><?= h($c['yt_hata']) ?></small><?php else: ?><small><?= sayi($c['abone']) ?> abone</small><?php endif ?></span><span class="s"><b><?= kisa($c['izlenme']) ?></b><small>izlenme</small></span></a></li>
-    <?php endforeach ?></ul>
-  </section>
+    yaklasanlar($videolar);
+    canli_karti() ?>
   </div>
 </div>
 <?php istatistikler($kanallar, $videolar);
@@ -802,6 +791,7 @@ function s_ara(): never
     $l = [];
     foreach (sorgu('SELECT * FROM kanallar WHERE kullanici_id=? ORDER BY ad', [ben()['id']]) as $c) $l[] = ['g' => 'Kanallar', 'ad' => $c['ad'], 'alt' => $c['abone'] === null ? '' : sayi($c['abone']) . ' abone', 'u' => 'index.php?s=kanal&id=' . $c['id'], 'k' => $c['yt_resim']];
     foreach (sorgu('SELECT v.*, k.ad kanal_ad FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.kullanici_id=? ORDER BY v.id DESC LIMIT 1000', [ben()['id']]) as $v) $l[] = ['g' => 'Filmler', 'ad' => $v['baslik'], 'alt' => $v['kanal_ad'], 'u' => 'index.php?s=video&id=' . $v['id'], 'k' => kapak_url($v)];
+    $l[] = ['g' => 'Sayfalar', 'ad' => 'Film panosu', 'alt' => '', 'u' => 'index.php?s=pano', 'k' => ''];
     $l[] = ['g' => 'Sayfalar', 'ad' => 'Claude bağlantısı', 'alt' => '', 'u' => 'index.php?s=claude', 'k' => ''];
     $l[] = ['g' => 'Sayfalar', 'ad' => 'Kanal ekle', 'alt' => '', 'u' => 'index.php?s=kanal-ekle', 'k' => ''];
     if (ben()['yonetici']) $l[] = ['g' => 'Sayfalar', 'ad' => 'Yönetim', 'alt' => '', 'u' => 'index.php?s=kullanicilar', 'k' => ''];
