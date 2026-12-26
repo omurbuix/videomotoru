@@ -45,6 +45,7 @@ function yt_analiz(array $k): void
         foreach (sorgu("SELECT id, link FROM videolar WHERE kanal_id=? AND link<>''", [$k['id']]) as $v) $film[yt_video_id($v['link'])][] = $v['id'];
         foreach (yt_analiz_istek($k, ['startDate' => $yil, 'metrics' => $olcu, 'dimensions' => 'video', 'sort' => '-estimatedMinutesWatched', 'maxResults' => 200]) as $r)
             foreach ($film[$r['video']] ?? [] as $i) sorgu('UPDATE videolar SET dk=?, ort_sure=?, ort_yuzde=? WHERE id=?', [(int)$r['estimatedMinutesWatched'], (int)$r['averageViewDuration'], (float)$r['averageViewPercentage'], $i]);
+        yt_detay($k);
         yt_gelir($k);
         yt_ilk_hafta($k);
     } catch (Hata $e) {

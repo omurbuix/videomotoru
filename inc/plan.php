@@ -170,6 +170,6 @@ function yaklasanlar(array $videolar): void
     $l = array_filter($videolar, fn($v) => $v['durum'] !== 'yayinda' && $v['yayin_tarihi'] && $v['yayin_tarihi'] >= date('Y-m-d'));
     if (!$l) return;
     usort($l, fn($a, $b) => $a['yayin_tarihi'] <=> $b['yayin_tarihi']); ?>
-  <section class="panel"><div class="panel-ust"><h2>Sıradaki yayınlar</h2><a class="soluk" href="index.php?s=takvim">Takvim</a></div><ul class="isler"><?php foreach (array_slice($l, 0, 4) as $v): $t = strtotime($v['yayin_tarihi']); ?>
-    <li><a href="index.php?s=video&id=<?= $v['id'] ?>"><span class="t-gun"><b><?= date('j', $t) ?></b><?= mb_substr(AYLAR[(int)date('n', $t) - 1], 0, 3) ?></span><span><b><?= h($v['baslik']) ?></b><small><?= $v['link'] !== '' ? 'YouTube\'da sırada' : DURUMLAR[$v['durum']] ?></small></span><?= ikon('ileri') ?></a></li><?php endforeach ?></ul></section>
+  <section class="panel"><div class="panel-ust"><h2>Sıradaki yayınlar</h2><a class="soluk" href="index.php?s=takvim">Takvim</a></div><ul class="isler"><?php foreach (array_slice($l, 0, 5) as $v): $t = strtotime($v['yayin_tarihi']); ?>
+    <li><a href="index.php?s=video&id=<?= $v['id'] ?>"><span class="t-gun"><b><?= date('j', $t) ?></b><?= mb_substr(AYLAR[(int)date('n', $t) - 1], 0, 3) ?></span><span><b><?= h($v['baslik']) ?></b><small><?= $v['link'] !== '' ? 'YouTube\'da sırada' : (($e = array_search(false, hazirlik($v), true)) ? 'Eksik: ' . mb_strtolower(['baslik' => 'Kısa başlık'][$e] ?? HAZIRLIK[$e]) : DURUMLAR[$v['durum']]) ?></small></span><?= halka($v['link'] !== '' ? 100 : (int)round(array_sum(hazirlik($v)) / 6 * 100)) ?></a></li><?php endforeach ?></ul></section>
 <?php }

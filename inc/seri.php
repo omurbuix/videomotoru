@@ -84,8 +84,7 @@ function i_seri_esitle(): never
     $s = serim((int)($_POST['id'] ?? 0));
     session_write_close();
     set_time_limit(180);
-    $n = seri_esitle($s, 25);
-    session_start();
+    try { $n = seri_esitle($s, 25); } finally { session_start(); } // Hata mesajı da oturuma yazılabilsin
     $kalan = (int)deger("SELECT COUNT(*) FROM videolar WHERE seri_id=? AND link<>'' AND seri_oge=''", [$s['id']]);
     git('index.php?s=seri&id=' . $s['id'], $n ? "$n film YouTube listesine eklendi." . ($kalan ? " Kalan $kalan film kendiliğinden eklenecek." : '') : 'YouTube listesi güncel.');
 }
@@ -159,7 +158,7 @@ function seri_esitle(array $s, int $en = 20): int
 /** Zamanlanmış görev: listesi eksik kalan serileri tamamlar. */
 function serileri_esitle(?int $kanal = null): void
 {
-    foreach (sorgu("SELECT s.*, k.yt_yetki, k.yt_kapsam FROM seriler s JOIN kanallar k ON k.id=s.kanal_id WHERE s.yt=1 AND s.hata='' AND k.yt_yetki<>'' AND k.yt_kapsam=1 AND (? IS NULL OR k.id=?)
+    foreach (sorgu("SELECT s.*, k.yt_yetki, k.yt_kapsam FROM seriler s JOIN kanallar k ON k.id=s.kanal_id WHERE s.yt=1 AND s.hata='' AND k.yt_yetki<>'' AND k.yt_kapsam>=1 AND (? IS NULL OR k.id=?)
         AND EXISTS (SELECT 1 FROM videolar v WHERE v.seri_id=s.id AND v.link<>'' AND v.seri_oge='')", [$kanal, $kanal])->fetchAll() as $s) {
         try { seri_esitle($s); } catch (Hata $e) { error_log("Seri {$s['id']}: " . $e->getMessage()); }
     }

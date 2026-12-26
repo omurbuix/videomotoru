@@ -260,5 +260,9 @@ function yonetim_iletisim(): void
   <label class="onay"><input type="checkbox" name="iki_zorunlu" <?= sistem('iki_zorunlu', '1') === '1' ? 'checked' : '' ?>> Herkes giriş doğrulaması kursun</label>
   <p class="soluk">Kurmayan kullanıcı panele giremez. Telefonunu kaybeden olursa Kullanıcılar bölümünde Düzenle'den doğrulamasını sıfırla.</p>
   <div class="dugmeler sag"><button class="ana" name="islem" value="guvenlik_ayar">Kaydet</button></div></form>
+<form method="post" class="panel form ic" id="yz" autocomplete="off"><?= csrf() ?><h2>Yapay zekâ <?= yz_acik() ? '<span class="rozet yayinda">Açık</span>' : '<span class="rozet taslak">İsteğe bağlı</span>' ?></h2>
+  <p class="soluk">Yorumları okuyup her birine özel cevap taslağı yazar. Kullandıkça ücretli Claude API anahtarı gerekir, <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> adresinden alınır. Yorum metinleri bu hizmete gönderilir.</p>
+  <label>Claude API anahtarı<input type="password" name="yz_anahtar" maxlength="250" autocomplete="new-password" placeholder="<?= yz_acik() ? 'Kayıtlı' : 'sk-ant-...' ?>"><small>Şifreli saklanır</small></label>
+  <div class="dugmeler sag"><?php if (yz_acik()): ?><button name="kapat" value="1" formaction="index.php?islem=yz_ayar">Kapat</button><?php endif ?><button class="ana" name="islem" value="yz_ayar">Kaydet ve dene</button></div></form>
 </div>
 <?php }

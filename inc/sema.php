@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 7;
+const SEMA = 8;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -86,6 +86,18 @@ function semayi_guncelle(): void
             sutun_ekle('videolar', 'gelir_tl', 'DOUBLE NULL');
             db()->exec('UPDATE kanallar SET yt_zaman=NULL'); // Yayın saatleri ilk açılışta gelsin
             sistem_yaz('sema', '7');
+        }
+        if ((int)sistem('sema', '1') < 8) {
+            $son = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+            db()->exec("CREATE TABLE IF NOT EXISTS yorumlar (id INT AUTO_INCREMENT PRIMARY KEY, kanal_id INT NOT NULL, yt VARCHAR(80) NOT NULL, video_yt VARCHAR(20) NOT NULL, video_id INT NULL, yazar VARCHAR(100) NOT NULL, resim VARCHAR(500) NOT NULL, metin TEXT NOT NULL,
+                zaman DATETIME NOT NULL, begeni INT NOT NULL DEFAULT 0, tur VARCHAR(10) NOT NULL, cevaplandi TINYINT NOT NULL DEFAULT 0, gizli TINYINT NOT NULL DEFAULT 0, cevap TEXT NOT NULL, taslak VARCHAR(1000) NOT NULL DEFAULT '', alindi DATETIME NOT NULL,
+                UNIQUE KEY (kanal_id, yt), KEY (kanal_id, cevaplandi, zaman), FOREIGN KEY (kanal_id) REFERENCES kanallar(id) ON DELETE CASCADE, FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE SET NULL)$son");
+            db()->exec("CREATE TABLE IF NOT EXISTS yorum_sablon (kullanici_id INT NOT NULL, tur VARCHAR(10) NOT NULL, metin TEXT NOT NULL, PRIMARY KEY (kullanici_id, tur), FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE)$son");
+            db()->exec("CREATE TABLE IF NOT EXISTS kanal_analiz (kanal_id INT NOT NULL, tur VARCHAR(12) NOT NULL, veri MEDIUMTEXT NOT NULL, zaman DATETIME NOT NULL, PRIMARY KEY (kanal_id, tur), FOREIGN KEY (kanal_id) REFERENCES kanallar(id) ON DELETE CASCADE)$son");
+            db()->exec("CREATE TABLE IF NOT EXISTS video_analiz (video_id INT PRIMARY KEY, veri MEDIUMTEXT NOT NULL, zaman DATETIME NOT NULL, FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE)$son");
+            sutun_ekle('kanallar', 'yorum_zaman', 'DATETIME NULL');
+            db()->exec('UPDATE kanallar SET yt_zaman=NULL, analiz_zaman=NULL');
+            sistem_yaz('sema', '8');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");

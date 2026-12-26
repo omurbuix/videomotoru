@@ -139,6 +139,7 @@ if (palet) {
     try { veri ??= await (await fetch('index.php?s=ara')).json(); yaz(); } catch { liste.textContent = 'Liste alınamadı. Sayfayı yenileyip tekrar dene.'; }
   };
   $('[data-palet]').addEventListener('click', ac);
+  $('[data-palet-ac]')?.addEventListener('click', ac);
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); ac(); } });
   giris.addEventListener('input', () => veri && yaz());
   giris.addEventListener('keydown', e => {

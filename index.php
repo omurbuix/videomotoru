@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-foreach (['cekirdek', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'seri', 'gelir', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'seri', 'gelir', 'yorum', 'analiz', 'gorsel', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -43,6 +43,8 @@ try {
         'seriler' => s_seriler(),
         'seri' => s_seri(),
         'kazanc' => s_kazanc(),
+        'yorumlar' => s_yorumlar(),
+        'analiz' => s_analiz(),
         'kanal' => s_kanal(kanal_oku((int)($_GET['id'] ?? 0))),
         'kanallar' => ben()['yonetici'] ? s_tum_kanallar() : s_kanallar(),
         'video' => s_video(),

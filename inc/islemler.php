@@ -6,7 +6,7 @@ function islem_calistir(string $ad): never
 {
     csrf_kontrol();
     if (!in_array($ad, ['giris', 'kayit', 'iki_giris', 'iki_yolla', 'iki_vazgec'], true) && !ben()) throw new Hata('Oturumun kapanmış. Tekrar giriş yap.', 401);
-    if (in_array($ad, ['kullanici_ekle', 'kullanici_duzenle', 'kullanici_sil', 'sistem_ayar', 'yt_anahtar', 'yt_istemci', 'telegram', 'posta_ayar', 'guvenlik_ayar', 'iki_sifirla'], true) && !ben()['yonetici']) throw new Hata('Bu işlem için yetkin yok.', 403);
+    if (in_array($ad, ['kullanici_ekle', 'kullanici_duzenle', 'kullanici_sil', 'sistem_ayar', 'yt_anahtar', 'yt_istemci', 'telegram', 'posta_ayar', 'guvenlik_ayar', 'iki_sifirla', 'yz_ayar'], true) && !ben()['yonetici']) throw new Hata('Bu işlem için yetkin yok.', 403);
     if (ben() && iki_eksik() && !in_array($ad, ['cikis', 'iki_basla', 'iki_kur', 'tg_anahtar', 'tg_durum'], true)) throw new Hata('Önce giriş doğrulamasını kur.', 403);
     $f = 'i_' . $ad;
     if (!preg_match('/^[a-z_]+$/', $ad) || !function_exists($f)) throw new Hata('Bilinmeyen işlem.');
@@ -136,8 +136,8 @@ function i_kanal_kaydet(): void
         sorgu('UPDATE kanallar SET ad=?, link=?, notlar=? WHERE id=?', [...$v, $id]);
         if ($eski['link'] !== $v[1]) {
             yt_izni_birak($eski['yt_yetki']);
-            sorgu("UPDATE kanallar SET yt_id='', yt_yetki='', yt_erisim='', yt_erisim_son=0, oto=0, dk_yil=NULL, dk_ay=NULL, ort_sure=NULL, ort_yuzde=NULL, analiz_hata='', yt_tam=0, yt_resim='', yt_hata='', yt_zaman=NULL, abone=NULL, izlenme=NULL WHERE id=?", [$id]);
-            sorgu('DELETE FROM kanal_gun WHERE kanal_id=?', [$id]);
+            sorgu("UPDATE kanallar SET yt_id='', yt_yetki='', yt_erisim='', yt_erisim_son=0, oto=0, yorum_zaman=NULL, analiz_zaman=NULL, dk_yil=NULL, dk_ay=NULL, ort_sure=NULL, ort_yuzde=NULL, analiz_hata='', yt_tam=0, yt_resim='', yt_hata='', yt_zaman=NULL, abone=NULL, izlenme=NULL WHERE id=?", [$id]);
+            foreach (['kanal_gun', 'kanal_analiz', 'yorumlar', 'kazanc_gun'] as $t) sorgu("DELETE FROM $t WHERE kanal_id=?", [$id]);
             sorgu('DELETE FROM yt_atla WHERE kanal_id=?', [$id]);
         }
     } else {
