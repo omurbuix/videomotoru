@@ -58,7 +58,7 @@ button:disabled{opacity:.65;cursor:default}
 .yan .avatar{width:28px;height:28px;font-size:.8rem}
 [data-ipucu]::after{content:attr(data-ipucu);position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);background:#17171b;color:#fff;font:500 .88rem/1 Geist,sans-serif;padding:.5rem .7rem;border-radius:8px;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none}
 [data-ipucu]:hover::after,[data-ipucu]:focus-visible::after{opacity:1;visibility:visible}
-.govde{max-width:1400px;margin:auto}
+.govde{max-width:1640px;margin:auto}
 .cubuk{position:sticky;top:12px;z-index:5;min-height:60px;border-radius:14px;display:flex;align-items:center;gap:.6rem;padding:8px 10px 8px 20px}
 .yol{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:.5rem;white-space:nowrap;color:var(--soluk)}
 .yol a{text-decoration:none}
@@ -522,19 +522,19 @@ td.s small{display:block;font-weight:550;font-size:.83rem}
 .yan .logo b,.yan button span,.yan-kanallar p{display:none}
 .mobil{display:none}
 @media (min-width:1241px){
-  :where(:root:not([data-menu=dar])) .icerde{padding-left:240px}
-  :where(:root:not([data-menu=dar])) .yan{width:212px;align-items:stretch;padding:14px 12px;overflow-y:auto}
-  :where(:root:not([data-menu=dar])) .yan .logo{display:flex;align-items:center;gap:.7rem;padding:0 .35rem;text-decoration:none;line-height:1.2}
-  :where(:root:not([data-menu=dar])) .yan .logo b{display:block;font-size:1.08rem;font-weight:650;letter-spacing:-.02em}
-  :where(:root:not([data-menu=dar])) .yan nav a,:where(:root:not([data-menu=dar])) .yan button{display:flex;justify-content:flex-start;gap:.75rem;width:100%;height:42px;padding:0 .75rem;font-weight:500}
-  :where(:root:not([data-menu=dar])) .yan nav a span:not(.avatar){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  :where(:root:not([data-menu=dar])) .yan button span{display:block}
-  :where(:root:not([data-menu=dar])) .yan nav a:hover,:where(:root:not([data-menu=dar])) .yan button:hover{background:var(--ince)}
-  :where(:root:not([data-menu=dar])) .yan [aria-current] span:not(.avatar){color:var(--yazi);font-weight:600}
-  :where(:root:not([data-menu=dar])) .yan-kanallar p{display:block;padding:0 .75rem .35rem;font-size:.87rem;color:var(--soluk)}
-  :where(:root:not([data-menu=dar])) .yan .avatar{width:26px;height:26px;margin-left:-3px}
-  :where(:root:not([data-menu=dar])) .yan [data-ipucu]::after{display:none}
-  :where(:root:not([data-menu=dar])) .cubuk .site,:where(:root:not([data-menu=dar])) .cubuk .site+i{display:none}
+  :where(:root:not([data-menu=dar],[data-menu=ust])) .icerde{padding-left:240px}
+  :where(:root:not([data-menu=dar],[data-menu=ust])) .yan{width:212px;align-items:stretch;padding:14px 12px}
+  :where(:root:not([data-menu=dar],[data-menu=ust])) .yan .logo{display:flex;align-items:center;gap:.7rem;padding:0 .35rem;text-decoration:none;line-height:1.2}
+  :where(:root:not([data-menu=dar],[data-menu=ust])) .yan .logo b{display:block;font-size:1.08rem;font-weight:650;letter-spacing:-.02em}
+  :where(:root:not([data-menu=dar],[data-menu=ust])) .yan nav a,:where(:root:not([data-menu=dar],[data-menu=ust])) .yan button{display:flex;justify-content:flex-start;gap:.75rem;width:100%;height:42px;padding:0 .75rem;font-weight:500}
+  :where(:root:not([data-menu=dar],[data-menu=ust])) .yan nav a span:not(.avatar){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  :where(:root:not([data-menu=dar],[data-menu=ust])) .yan button span{display:block}
+  :where(:root:not([data-menu=dar],[data-menu=ust])) .yan nav a:hover,:where(:root:not([data-menu=dar],[data-menu=ust])) .yan button:hover{background:var(--ince)}
+  :where(:root:not([data-menu=dar],[data-menu=ust])) .yan [aria-current] span:not(.avatar){color:var(--yazi);font-weight:600}
+  :where(:root:not([data-menu=dar],[data-menu=ust])) .yan-kanallar p{display:block;padding:0 .75rem .35rem;font-size:.87rem;color:var(--soluk)}
+  :where(:root:not([data-menu=dar],[data-menu=ust])) .yan .avatar{width:26px;height:26px;margin-left:-3px}
+  :where(:root:not([data-menu=dar],[data-menu=ust])) .yan [data-ipucu]::after{display:none}
+  :where(:root:not([data-menu=dar],[data-menu=ust])) .cubuk .site,:where(:root:not([data-menu=dar],[data-menu=ust])) .cubuk .site+i{display:none}
 }
 .ikiye.esit{align-items:stretch}
 .sutun:empty{display:none}
@@ -1043,7 +1043,8 @@ td.s small{display:block;font-weight:550;font-size:.83rem}
 [data-sik=sik] .panel-ust{padding:.7rem 1rem}
 [data-sik=sik] main,[data-sik=sik] .merkez,[data-sik=sik] .mz-yan,[data-sik=sik] .rk-dizi,[data-sik=sik] .ikiye,[data-sik=sik] .sutun{gap:.65rem}
 [data-sik=sik] td,[data-sik=sik] th{padding-block:.45rem}
-@media (max-width:1240px){.merkez{grid-template-columns:repeat(2,minmax(0,1fr))}.mz-sahne{grid-column:1/-1;grid-row:1}.gr-menu{display:none}}
+@media (max-width:1240px){.merkez{grid-template-columns:repeat(2,minmax(0,1fr))}.mz-sahne{grid-column:1/-1;grid-row:1}}
+@media (max-width:760px){.gr-menu{display:none}}
 @media (max-width:1000px){.rk-dizi{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.merkez{grid-template-columns:minmax(0,1fr)}.rk{padding:.9rem}.rk strong{font-size:1.4rem}.kiv{height:32px;gap:2px}.kiv i{width:4px}.b-simdi{grid-template-columns:34px minmax(0,1fr)}.b-simdi>:nth-child(3){grid-column:2;justify-self:start;margin-top:.4rem}.pano{grid-template-columns:repeat(5,78vw);scroll-snap-type:x proximity}.pn{scroll-snap-align:start}}
 @media (prefers-reduced-motion:reduce){.makara>svg,.mz-hat path,.canli-n i{animation:none}}
@@ -1051,3 +1052,51 @@ td.s small{display:block;font-weight:550;font-size:.83rem}
 .pn-film .kare em{position:absolute;right:.4rem;bottom:.4rem;padding:.02rem .4rem;border-radius:6px;background:#000c;color:#fff;font-style:normal;font-size:.8rem;font-variant-numeric:tabular-nums}
 @media (max-width:460px){.mz-dugum .d1,.mz-dugum .d5{top:128px}.mz-dugum .d2,.mz-dugum .d4{top:432px}}
 @media (min-width:761px){.yan nav a{position:relative}[data-menu=dar] .yan nav a em{position:absolute;top:1px;right:1px;margin:0}}
+
+/* ---------- Menü: kaydırma çubuğu yok, üç yerleşim ---------- */
+@media (min-width:761px){
+  .yan{overflow:visible}
+  .yan>*{flex:none}
+  .yan .yan-kanallar{flex:0 1 auto;min-height:0;overflow:hidden auto;scrollbar-width:none;align-content:start}
+  .yan .yan-kanallar::-webkit-scrollbar{display:none}
+  .yan-kanallar [data-ipucu]::after{display:none}
+}
+@media (min-width:761px) and (max-height:980px){
+  .yan{gap:.5rem;padding-block:11px}
+  .yan nav{gap:1px;padding-top:.55rem}
+  :where(:root:not([data-menu=ust])) .yan nav a,:where(:root:not([data-menu=ust])) .yan button{height:38px}
+  [data-menu=dar] .yan nav a{height:38px;width:40px}
+}
+@media (min-width:761px) and (max-height:760px){:where(:root:not([data-menu=ust])) .yan nav a{height:33px!important}.yan-kanallar p{display:none!important}}
+/* Üst çubuk */
+@media (min-width:761px){
+  [data-menu=ust] .icerde{padding:86px 14px 14px}
+  [data-menu=ust] .yan{inset:12px 14px auto;width:auto;height:62px;max-width:1640px;margin:auto;flex-direction:row;gap:.5rem;padding:0 10px 0 14px;border-radius:16px;z-index:20}
+  [data-menu=ust] .yan .logo{display:flex;align-items:center;gap:.6rem;margin-right:.5rem;text-decoration:none;line-height:1.2}
+  [data-menu=ust] .yan nav{display:flex;align-items:center;gap:2px;padding:0;border:0}
+  [data-menu=ust] .yan nav a,[data-menu=ust] .yan .daha{display:flex;align-items:center;gap:.5rem;width:auto;height:40px;padding:0 .7rem;font-weight:500;white-space:nowrap}
+  [data-menu=ust] .yan nav:not(.yan-kanallar) a span,[data-menu=ust] .yan .daha span{display:inline}
+  [data-menu=ust] .yan nav a .ikon,[data-menu=ust] .yan .daha .ikon{width:18px;height:18px}
+  [data-menu=ust] .yan nav a em{position:static;margin:0}
+  [data-menu=ust] .yan [data-m=hesap],[data-menu=ust] .yan [data-m=tum],[data-menu=ust] .yan [data-m=kullanicilar],[data-menu=ust] .yan form,[data-menu=ust] .yan span.genis{display:none!important}
+  [data-menu=ust] .yan .yan-kanallar{margin-left:auto;padding-left:.5rem;overflow:hidden}
+  [data-menu=ust] .yan .yan-kanallar a{padding:0;width:40px;justify-content:center;border-radius:50%}
+  [data-menu=ust] .yan .yan-kanallar a:nth-of-type(n+6):not([data-m=kanal-ekle]){display:none}
+  [data-menu=ust] .yan .avatar{width:30px;height:30px;margin:0}
+  [data-menu=ust] [data-ipucu]::after{display:none}
+  [data-menu=ust] .cubuk{position:static}
+  [data-menu=ust] .cubuk .site,[data-menu=ust] .cubuk .site+i{display:none}
+}
+@media (min-width:1500px){[data-menu=ust] .yan .logo b{display:block;font-size:1.05rem;font-weight:650;letter-spacing:-.02em}}
+@media (min-width:761px) and (max-width:1330px){[data-menu=ust] .yan nav:not(.yan-kanallar) a .ikon{display:none}}
+@media (min-width:761px) and (max-width:1160px){[data-menu=ust] .yan [data-m=seriler],[data-menu=ust] .yan [data-m=kazanc],[data-menu=ust] .yan [data-m=claude]{display:none}}
+@media (min-width:761px) and (max-width:940px){[data-menu=ust] .yan .yan-kanallar a:not([data-m=kanal-ekle]){display:none}}
+/* Yerleşim seçimi */
+.gr-sec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.gr-sec button{display:grid;justify-items:stretch;gap:.5rem;height:auto;min-height:0;padding:.6rem;border-radius:14px;text-align:center;white-space:normal}
+.gr-sec [aria-pressed=true]{border-color:var(--vurgu);box-shadow:0 0 0 1.5px var(--vurgu)}
+.gr-sec i{display:grid;width:100%;gap:4px;height:62px;padding:5px;border-radius:9px;background:var(--ince)}
+.gr-sec i::before,.gr-sec i::after{content:"";border-radius:5px;background:var(--duz);border:1px solid var(--cizgi)}
+.gr-sec i::before{background:var(--vurgu);border:0;opacity:.85}
+.gr-sec .g-yazili{grid-template-columns:32% 1fr}.gr-sec .g-dar{grid-template-columns:13% 1fr}.gr-sec .g-ust{grid-template-rows:13px 1fr}
+#d-daha form{margin-top:.8rem}
