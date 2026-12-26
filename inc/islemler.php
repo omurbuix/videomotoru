@@ -179,8 +179,18 @@ function i_video_kaydet(): void
     $id = (int)($_POST['id'] ?? 0);
     $durum = $_POST['durum'] ?? 'taslak';
     if (!is_string($durum) || !isset(DURUMLAR[$durum])) throw new Hata('Durum geçerli değil.');
-    $kanal = kanalim((int)($_POST['kanal_id'] ?? 0));
-    $eski = $id ? videom($id) : null;
+    $eski = $id ? videom_ekip($id) : null;
+    $kid = (int)($_POST['kanal_id'] ?? 0);
+    // Yardımcı durumu, linki, sırayı ve kanalı değiştiremez; yeni filmi hep taslak açılır.
+    $yardimci = !deger('SELECT 1 FROM kanallar WHERE id=? AND kullanici_id=?', [$eski['kanal_id'] ?? $kid, ben()['id']]);
+    if ($yardimci) {
+        if (!ekip_yetkili($eski['kanal_id'] ?? $kid, 'yukle')) throw new Hata('Kanal bulunamadı.');
+        $kanal = satir('SELECT * FROM kanallar WHERE id=?', [$eski['kanal_id'] ?? $kid]);
+        $durum = $eski['durum'] ?? 'taslak';
+        $_POST['link'] = $eski['link'] ?? '';
+        $_POST['sira'] = $eski['sira'] ?? 0;
+        unset($_POST['seri_id'], $_POST['bolum']);
+    } else $kanal = kanalim($kid);
     $tarih = metin('yayin_tarihi', 10);
     $t = DateTime::createFromFormat('!Y-m-d', $tarih);
     if ($tarih !== '' && (!$t || $t->format('Y-m-d') !== $tarih)) throw new Hata('Yayın tarihi geçerli değil.');
@@ -253,7 +263,7 @@ function kapak_isle(array $v, string $dosya): void
 /** Tarayıcı görseli önceden 1280 piksele küçültüp JPEG yapar. */
 function i_kapak(): void
 {
-    $v = videom((int)($_GET['id'] ?? 0));
+    $v = videom_ekip((int)($_GET['id'] ?? 0));
     if (isset($_GET['oto']) && $v['kapak']) json(['tamam' => true]);
     $g = gelen_dosya();
     $b = filesize($g) <= 3145728 ? @getimagesize($g) : false;
@@ -264,7 +274,7 @@ function i_kapak(): void
 
 function i_yukle_basla(): void
 {
-    json(['tamam' => true] + yukle_basla(videom((int)($_POST['id'] ?? 0)), metin('dosya_adi', 255, true, 'Dosya adı'), (int)($_POST['boyut'] ?? 0), metin('iz', 64)));
+    json(['tamam' => true] + yukle_basla(videom_ekip((int)($_POST['id'] ?? 0)), metin('dosya_adi', 255, true, 'Dosya adı'), (int)($_POST['boyut'] ?? 0), metin('iz', 64)));
 }
 /** Yüklemeyi başlatır ya da aynı dosya seçildiyse kaldığı yeri döner. */
 function yukle_basla(array $v, string $ad, int $boyut, string $iz): array
@@ -276,8 +286,8 @@ function yukle_basla(array $v, string $ad, int $boyut, string $iz): array
     $yol = depo('yarim/' . $v['id'] . '.part');
     $devam = $v['yuk_boyut'] === $boyut && $v['yuk_ad'] === $ad && $v['yuk_iz'] === $iz && is_file($yol);
     if (!$devam) {
-        $kota = (int)ben()['kota_gb'];
-        $dolu = kullanim(ben()['id']) - $v['yuk_boyut'];
+        $kota = (int)deger('SELECT kota_gb FROM kullanicilar WHERE id=?', [$v['kullanici_id']]); // Yardımcının yüklediği, kanal sahibinin yerinden düşer
+        $dolu = kullanim($v['kullanici_id']) - $v['yuk_boyut'];
         if ($kota > 0 && $dolu + $boyut > $kota * GB) {
             throw new Hata('Depolama kotan yetmiyor: ' . boyut(max(0, $kota * GB - $dolu)) . ' yerin var, dosya ' . boyut($boyut) . '.');
         }
@@ -293,7 +303,7 @@ function yukle_basla(array $v, string $ad, int $boyut, string $iz): array
 /** Tek parça ekler. Konum sunucudakiyle tutmazsa doğru konumu döner. */
 function i_yukle_parca(): void
 {
-    $v = videom((int)($_GET['id'] ?? 0));
+    $v = videom_ekip((int)($_GET['id'] ?? 0));
     session_write_close();
     ignore_user_abort(true);
     set_time_limit(300);
@@ -318,6 +328,7 @@ function i_yukle_parca(): void
     $konum += $yazilan;
     if ($konum === $v['yuk_boyut']) {
         yukle_bitir($v, $yol, (int)($_GET['sure'] ?? 0));
+        if ($v['kullanici_id'] !== ben()['id']) bildir($v['kullanici_id'], 'ekipfilm-' . $v['id'] . '-' . time(), $v['kanal_ad'] . ': ' . ben()['ad'] . ' film yükledi', '“' . $v['baslik'] . '” yüklendi. Bakıp yayına hazır yapabilirsin.', 'index.php?s=video&id=' . $v['id']);
         json(['tamam' => true, 'konum' => $konum, 'bitti' => true]);
     }
     json(['tamam' => true, 'konum' => $konum]);
@@ -327,12 +338,12 @@ function yukle_bitir(array $v, string $yol, int $sure = 0): void
     // Diskte ne film adı ne de dosya türü görünür.
     $ad = bin2hex(random_bytes(24)) . '.dat';
     if (!rename($yol, depo('video/' . $ad))) throw new Hata('Dosya depoya taşınamadı.');
-    sorgu("UPDATE videolar SET dosya=?, dosya_adi=yuk_ad, boyut=yuk_boyut, sure=?, yuk_ad='', yuk_boyut=0, yuk_iz='' WHERE id=?", [$ad, max(0, min(864000, $sure)) ?: null, $v['id']]);
+    sorgu("UPDATE videolar SET dosya=?, dosya_adi=yuk_ad, dosya_silindi=NULL, boyut=yuk_boyut, sure=?, yuk_ad='', yuk_boyut=0, yuk_iz='' WHERE id=?", [$ad, max(0, min(864000, $sure)) ?: null, $v['id']]);
     if ($v['dosya'] && is_file(depo('video/' . $v['dosya']))) unlink(depo('video/' . $v['dosya']));
 }
 function i_yukle_iptal(): void
 {
-    $v = videom((int)($_POST['id'] ?? 0));
+    $v = videom_ekip((int)($_POST['id'] ?? 0));
     $yol = depo('yarim/' . $v['id'] . '.part');
     if (is_file($yol)) unlink($yol);
     sorgu("UPDATE videolar SET yuk_ad='', yuk_boyut=0, yuk_iz='' WHERE id=?", [$v['id']]);

@@ -57,7 +57,6 @@ function eski(string $islem, string $k, string $v = ''): string
     if ($e === null) { $e = $_SESSION['eski'] ?? []; unset($_SESSION['eski']); }
     return h(($e['islem'] ?? '') === $islem && is_string($e[$k] ?? null) ? $e[$k] : $v);
 }
-function harf(string $ad): string { return h(mb_strtoupper(str_replace('i', 'İ', mb_substr($ad, 0, 1)))); }
 function avatar(array $c): string
 {
     // Resmi gelmemiş kanala adından sabit bir renk verilir.
@@ -103,6 +102,8 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
     $menu('index.php?s=yorumlar', 'Yorumlar', ikon('yorum'), 'yorumlar', bekleyen_yorum($k['id']));
     $menu('index.php?s=seriler', 'Seriler', ikon('seri'), 'seriler');
     $menu('index.php?s=kazanc', 'Kazanç', ikon('para'), 'kazanc');
+    $menu('index.php?s=rakipler', 'Rakipler', ikon('goz'), 'rakipler');
+    if (deger('SELECT COUNT(*) FROM ekip WHERE kullanici_id=?', [$k['id']])) $menu('index.php?s=ekip', 'Ekip işlerim', ikon('kisiler'), 'ekip');
     $menu('index.php?s=claude', 'Claude', ikon('yildiz'), 'claude');
     if ($k['yonetici']) $menu('index.php?s=kanallar', 'Tüm kanallar', ikon('liste'), 'tum');
     if ($k['yonetici']) $menu('index.php?s=kullanicilar', 'Yönetim', ikon('kisiler'), 'kullanicilar');
@@ -125,7 +126,7 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
   <div class="gr-menu"><h3>Menü nerede dursun?</h3><div class="gr-sec" role="group" aria-label="Menü yeri"><button type="button" data-gorunum="menu" data-deger="" aria-pressed="true"><i class="g-yazili"></i>Solda, yazılı</button><button type="button" data-gorunum="menu" data-deger="dar" aria-pressed="false"><i class="g-dar"></i>Solda, dar</button><button type="button" data-gorunum="menu" data-deger="ust" aria-pressed="false"><i class="g-ust"></i>Üstte</button></div></div>
   <div><h3>Sıklık</h3><div class="secim" role="group" aria-label="Sıklık"><button type="button" data-gorunum="sik" data-deger="" aria-pressed="true">Rahat</button><button type="button" data-gorunum="sik" data-deger="sik" aria-pressed="false">Sıkı</button></div></div>
   <div class="dugmeler sag"><button type="button" class="ana" data-kapat>Tamam</button></div></div></dialog>
-<dialog id="d-daha"><h2>Menü</h2><div class="secenek daha-liste"><?php foreach (array_filter([['pano', 'Film panosu', 'pano'], ['kanal-ekle', 'Kanal ekle', 'arti'], ['seriler', 'Seriler', 'seri'], ['kazanc', 'Kazanç', 'para'], ['claude', 'Claude', 'yildiz'], ['bildirimler', 'Bildirimler', 'zil'], $k['yonetici'] ? ['kanallar', 'Tüm kanallar', 'liste'] : null, $k['yonetici'] ? ['kullanicilar', 'Yönetim', 'kisiler'] : null, ['hesap', 'Hesabım', 'kisi']]) as [$a, $b, $i]) echo '<a href="index.php?s=' . $a . '">' . ikon($i) . '<b>' . $b . '</b></a>' ?></div><form method="post" class="dugmeler"><?= csrf() ?><button name="islem" value="cikis"><?= ikon('cikis') ?>Çıkış yap</button><button type="button" data-kapat>Kapat</button></form></dialog>
+<dialog id="d-daha"><h2>Menü</h2><div class="secenek daha-liste"><?php foreach (array_filter([['pano', 'Film panosu', 'pano'], ['kanal-ekle', 'Kanal ekle', 'arti'], ['seriler', 'Seriler', 'seri'], ['kazanc', 'Kazanç', 'para'], ['rakipler', 'Rakipler', 'goz'], ['ekip', 'Ekip işlerim', 'kisiler'], ['claude', 'Claude', 'yildiz'], ['bildirimler', 'Bildirimler', 'zil'], $k['yonetici'] ? ['kanallar', 'Tüm kanallar', 'liste'] : null, $k['yonetici'] ? ['kullanicilar', 'Yönetim', 'kisiler'] : null, ['hesap', 'Hesabım', 'kisi']]) as [$a, $b, $i]) echo '<a href="index.php?s=' . $a . '">' . ikon($i) . '<b>' . $b . '</b></a>' ?></div><form method="post" class="dugmeler"><?= csrf() ?><button name="islem" value="cikis"><?= ikon('cikis') ?>Çıkış yap</button><button type="button" data-kapat>Kapat</button></form></dialog>
 <dialog id="palet" aria-label="Ara"><label class="ara"><?= ikon('ara') ?><input type="search" placeholder="Film, kanal ya da sayfa ara" aria-label="Ara" autocomplete="off"></label><div id="palet-liste"></div></dialog>
 <dialog id="ekle">
   <h2><?= $kanallar ? 'Hangi kanala eklensin?' : 'Önce bir kanal ekle' ?></h2>
@@ -339,7 +340,7 @@ function bekleyenler(array $videolar): array
             $v['oto_hata'] !== '' => [1, 'Gönderilemedi, yeni gün seç', 'takvim'],
             $v['durum'] === 'hazir' && $v['dosya'] !== '' && $v['link'] === '' && !($v['oto'] && $v['yayin_tarihi']) => [1, 'YouTube\'da yayınla', 'roket'],
             $v['durum'] === 'yayinda' && $v['link'] === '' => [2, 'YouTube linkini ekle', 'dis'],
-            $v['dosya'] === '' && $v['durum'] !== 'yayinda' => [3, 'Video dosyasını yükle', 'yukle'],
+            $v['dosya'] === '' && $v['durum'] !== 'yayinda' && empty($v['kaynak_video']) => [3, 'Video dosyasını yükle', 'yukle'],
             default => null,
         };
         if ($is) $l[] = [$v, ...$is];
@@ -504,11 +505,12 @@ function s_kanal(array $c): void
 <div class="baslik">
   <div class="kimlik"><?= avatar($c) ?><div><h1><?= h($c['ad']) ?></h1><a href="<?= h($c['link']) ?>" target="_blank" rel="noopener"><?= h(rawurldecode(preg_replace('~^https?://(www\.)?~', '', $c['link']))) . ikon('dis') ?></a></div></div>
   <?php if (!$benim): ?><a class="dugme" href="index.php?s=uye&id=<?= $c['kullanici_id'] ?>"><?= ikon('kisi') ?><?= h($sahip['ad']) ?> kullanıcısının kanalı</a><?php else: ?>
-  <div class="dugmeler"><?php tazele_dugme() ?><button data-ac="kanal-form"><?= ikon('kalem') ?>Düzenle</button><?php if ($c['yt_yetki'] !== ''): ?><button data-ac="d-oto"><?= ikon('roket') ?>Otomatik gönderim<?= $c['oto'] ? ': açık' : '' ?></button><?php endif ?><a class="dugme" href="index.php?s=toplu&kanal=<?= $c['id'] ?>"><?= ikon('yukle') ?>Toplu yükle</a><a class="dugme ana" href="index.php?s=video&kanal=<?= $c['id'] ?>"><?= ikon('arti') ?>Film ekle</a></div><?php endif ?>
+  <div class="dugmeler"><?php tazele_dugme() ?><button data-ac="kanal-form"><?= ikon('kalem') ?>Düzenle</button><a class="dugme" href="index.php?s=toplu&kanal=<?= $c['id'] ?>"><?= ikon('yukle') ?>Toplu yükle</a><a class="dugme ana" href="index.php?s=video&kanal=<?= $c['id'] ?>"><?= ikon('arti') ?>Film ekle</a></div><?php endif ?>
 </div>
 <?php if ($c['notlar']): ?><p class="not"><?= nl2br(h($c['notlar'])) ?></p><?php endif;
     yt_uyari();
-    if ($c['yt_hata']): ?><p class="bildirim b-hata"><?= h($c['yt_hata']) ?></p><?php endif ?>
+    if ($c['yt_hata']): ?><p class="bildirim b-hata"><?= h($c['yt_hata']) ?></p><?php endif;
+    if ($benim) otomasyon_karti($c) ?>
 <dl class="kutular">
   <?php kutu('goz', 'İzlenme', sayi($c['izlenme']), artis([$c], 'izlenme'));
     kutu('kisiler', 'Abone', sayi($c['abone']), artis([$c], 'abone'));
@@ -516,6 +518,7 @@ function s_kanal(array $c): void
     kutu('depo', 'Depolama', boyut(array_sum(array_column($l, 'boyut'))), '<p class="artis">bu kanalın filmleri</p>'); ?>
 </dl>
 <?php if ($c['ort_sure'] !== null): ?><dl class="kutular uclu"><?php kutu('oynat', 'Ortalama izlenme', sure((int)$c['ort_sure']), '<p class="artis">videoların %' . sayi($c['ort_yuzde']) . ' kadarı</p>'); kutu('goz', 'İzlenme saati', sayi(intdiv((int)$c['dk_yil'], 60)), '<p class="artis">son 12 ay</p>'); kutu('goz', 'İzlenme saati', sayi(intdiv((int)$c['dk_ay'], 60)), '<p class="artis">son 28 gün</p>') ?></dl><?php endif;
+    if ($benim) plan_seridi($c);
     kazanc_karti([$c], $benim);
     grafik([$c]) ?>
 <section class="panel">
@@ -538,7 +541,7 @@ function s_kanal(array $c): void
     <?= csrf() ?><input type="hidden" name="islem" value="kanal_sil"><input type="hidden" name="id" value="<?= $c['id'] ?>"><button class="sil">Kanalı sil</button>
   </form><?php endif ?>
 </footer>
-<?php if ($benim) { kanal_dialog($c); if ($c['yt_yetki'] !== '') oto_dialog($c); }
+<?php if ($benim) { kanal_dialog($c); otomasyon_dialoglari($c); if ($c['yt_yetki'] !== '') oto_dialog($c); }
     alt();
 }
 
@@ -609,18 +612,22 @@ function s_video(): void
 {
     if (isset($_GET['id'])) {
         $v = video_oku((int)$_GET['id']);
-        if ($v['kullanici_id'] !== ben()['id']) { s_video_izle($v); return; }
+        $yard = $v['kullanici_id'] !== ben()['id'];
+        if ($yard && (!ekip_yetkili($v['kanal_id'], 'yukle') || $v['link'] !== '' || $v['durum'] === 'yayinda')) { s_video_izle($v); return; }
     } else {
-        $c = kanalim((int)($_GET['kanal'] ?? 0));
+        $yard = !deger('SELECT 1 FROM kanallar WHERE id=? AND kullanici_id=?', [(int)($_GET['kanal'] ?? 0), ben()['id']]) && ekip_yetkili((int)($_GET['kanal'] ?? 0), 'yukle');
+        $c = $yard ? satir('SELECT * FROM kanallar WHERE id=?', [(int)$_GET['kanal']]) : kanalim((int)($_GET['kanal'] ?? 0));
+        $gun = is_string($_GET['gun'] ?? null) && preg_match('/^20\d\d-\d\d-\d\d$/', $_GET['gun']) ? $_GET['gun'] : '';
         $v = ['id' => 0, 'kanal_id' => $c['id'], 'kanal_ad' => $c['ad'], 'durum' => 'taslak', 'boyut' => 0, 'yuk_boyut' => 0, 'sure' => null, 'izlenme' => null,
             'sira' => 1 + (int)deger('SELECT MAX(sira) FROM videolar WHERE kanal_id=?', [$c['id']])]
-            + array_fill_keys(['baslik', 'aciklama', 'etiketler', 'link', 'yayin_tarihi', 'notlar', 'dosya', 'dosya_adi', 'kapak', 'yuk_ad'], '');
+            + ['yayin_tarihi' => $gun, 'kaynak_video' => null, 'dosya_silindi' => null]
+            + array_fill_keys(['baslik', 'aciklama', 'etiketler', 'link', 'notlar', 'dosya', 'dosya_adi', 'kapak', 'yuk_ad'], '');
     }
     $kanallar = sorgu('SELECT id, ad FROM kanallar WHERE kullanici_id=? ORDER BY ad', [ben()['id']])->fetchAll();
     $seriler = sorgu('SELECT id, ad FROM seriler WHERE kanal_id=? ORDER BY ad', [$v['kanal_id']])->fetchAll();
     $url = 'index.php?s=medya&t=video&id=' . $v['id'] . '&v=' . substr($v['dosya'], 0, 8);
     $kapak = kapak_url($v);
-    ust($v['baslik'] ?: 'Film ekle', 'k' . $v['kanal_id'], false, [[$v['kanal_ad'], 'index.php?s=kanal&id=' . $v['kanal_id']]]); ?>
+    ust($v['baslik'] ?: 'Film ekle', $yard ? 'ekip' : 'k' . $v['kanal_id'], false, $yard ? [['Ekip işlerim', 'index.php?s=ekip']] : [[$v['kanal_ad'], 'index.php?s=kanal&id=' . $v['kanal_id']]]); ?>
 <form id="video-form" autocomplete="off">
 <input type="hidden" name="id" value="<?= $v['id'] ?>">
 <div class="baslik yapisik">
@@ -640,6 +647,9 @@ function s_video(): void
     </section>
     <section class="panel form ic">
       <h2>Yayın</h2>
+      <?php if ($yard): ?><input type="hidden" name="link" value=""><input type="hidden" name="durum" value="<?= $v['durum'] ?>"><input type="hidden" name="kanal_id" value="<?= $v['kanal_id'] ?>"><input type="hidden" name="sira" value="<?= $v['sira'] ?>">
+      <label>Yayın tarihi önerin<input type="date" name="yayin_tarihi" value="<?= h($v['yayin_tarihi']) ?>"><small>Yayınlamayı kanal sahibi yapar</small></label>
+      <?php else: ?>
       <label>YouTube video linki<input name="link" value="<?= h($v['link']) ?>" placeholder="https://youtu.be/..." maxlength="300"><small>İzlenme, beğeni ve yorum sayıları bu linkten gelir</small></label>
       <div class="ikili">
         <label>Durum<select name="durum"><?php foreach (DURUMLAR as $a => $b): ?><option value="<?= $a ?>" <?= $a === $v['durum'] ? 'selected' : '' ?>><?= $b ?></option><?php endforeach ?></select></label>
@@ -649,7 +659,8 @@ function s_video(): void
         <?php if ($seriler): ?><label>Seri<select name="seri_id"><option value="0">Seride değil</option><?php foreach ($seriler as $x): ?><option value="<?= $x['id'] ?>" <?= $x['id'] === ($v['seri_id'] ?? null) ? 'selected' : '' ?>><?= h($x['ad']) ?></option><?php endforeach ?></select></label>
         <label>Bölüm no<input type="number" name="bolum" min="1" max="9999" value="<?= $v['bolum'] ?? '' ?>" placeholder="Kendiliğinden"></label><?php endif ?>
       </div>
-      <label>Notlar<textarea name="notlar" rows="3" maxlength="5000"><?= h($v['notlar']) ?></textarea><small>Yalnızca sen görürsün</small></label>
+      <?php endif ?>
+      <label>Notlar<textarea name="notlar" rows="3" maxlength="5000"><?= h($v['notlar']) ?></textarea><small><?= $yard ? 'Kanal sahibi de görür' : 'Yalnızca sen ve ekibin görür' ?></small></label>
     </section>
   </div>
   <div class="sutun">
@@ -661,6 +672,7 @@ function s_video(): void
         <div class="birak<?= $v['dosya'] ? ' kucuk' : '' ?>" id="birak">
           <div id="sec">
             <?php if ($v['yuk_boyut']): ?><?= ikon('yukle') ?><h3>Yükleme yarım kaldı</h3><p><?= h($v['yuk_ad']) ?> dosyasını tekrar seç, kaldığı yerden devam etsin.</p>
+            <?php elseif (!empty($v['dosya_silindi'])): ?><p>Film YouTube'da yayında olduğu için dosyası <?= date('d.m.Y', strtotime($v['dosya_silindi'])) ?> günü depodan silindi.</p>
             <?php elseif ($v['dosya']): ?><p>Yeni sürümü yüklersen eskisinin yerine geçer.</p>
             <?php else: ?><?= ikon('yukle') ?><h3>Videoyu buraya sürükle</h3><p>MP4, MOV, MKV, WEBM ya da AVI. 3 GB ve üstü olabilir.</p><?php endif ?>
             <input type="file" id="dosya" accept=".mp4,.m4v,.mov,.mkv,.webm,.avi" class="gizli"><label for="dosya" class="dugme"><?= $v['dosya'] ? 'Dosyayı değiştir' : 'Dosya seç' ?></label>
@@ -675,7 +687,7 @@ function s_video(): void
       </div>
     </section>
     <?php if ($v['id'] && $v['durum'] !== 'yayinda' && $v['link'] === ''): $hz = hazirlik($v); ?><section class="panel ic"><div class="hazir-ust"><?= halka((int)round(array_sum($hz) / count($hz) * 100)) ?><h2>Yayına hazırlık</h2></div><ul class="hazir-liste"><?php foreach ($hz as $a => $t): ?><li class="<?= $t ? 'tamam' : '' ?>"><?= $t ? ikon('onay') : '<i></i>' ?><?= HAZIRLIK[$a] ?></li><?php endforeach ?></ul></section><?php endif ?>
-    <?php if ($v['id']) yt_gonder_paneli($v) ?>
+    <?php if ($v['id'] && !$yard) yt_gonder_paneli($v) ?>
     <section class="panel ic">
       <h2>Kapak</h2>
       <span class="kare buyuk"><?= ikon('video') ?><img id="kapak" src="<?= h($kapak) ?>" alt="Kapak görseli" <?= $kapak ? '' : 'hidden' ?>></span>
@@ -685,7 +697,7 @@ function s_video(): void
 </div>
 <div id="kayit-cubuk" hidden><span>Kaydedilmemiş değişiklik var</span><button class="ana">Kaydet</button></div>
 </form>
-<?php if ($v['id']): tutma_paneli($v); yt_gonder_dialog($v); ?>
+<?php if ($v['id'] && !$yard): tutma_paneli($v); ceviri_paneli($v); yt_gonder_dialog($v); ?>
 <script src="assets/grafikler.js?v=<?= filemtime(KOK . '/assets/grafikler.js') ?>" defer></script>
 <footer class="son"><p class="soluk">Silersen dosya da gider, YouTube'daki video kalır.</p>
 <form method="post" class="tehlike" data-onay="“<?= h($v['baslik']) ?>” ve dosyası bu panelden kalıcı olarak silinecek. YouTube'daki video etkilenmez." data-onay-dugme="Filmi sil">

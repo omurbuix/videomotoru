@@ -46,6 +46,7 @@ function depo(string $alt = ''): string { return rtrim(ayar('depo'), '/') . ($al
 
 function h(mixed $s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 
+function harf(string $ad): string { return h(mb_strtoupper(str_replace('i', 'İ', mb_substr($ad, 0, 1)))); }
 function sayi(mixed $n): string { return $n === null ? '–' : number_format((float)$n, 0, ',', '.'); }
 function boyut(mixed $b): string
 {
@@ -136,7 +137,10 @@ function kanal_oku(int $id): array
 }
 function video_oku(int $id): array
 {
-    if (!ben()['yonetici']) return videom($id);
+    if (!ben()['yonetici']) {
+        $v = satir('SELECT v.*, k.ad kanal_ad, k.kullanici_id FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE v.id=?', [$id]);
+        return $v && $v['kullanici_id'] !== ben()['id'] && ekip_yetkili($v['kanal_id'], 'yukle') ? $v : videom($id);
+    }
     return satir('SELECT v.*, k.ad kanal_ad, k.kullanici_id FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE v.id=?', [$id]) ?? throw new Hata('Video bulunamadı.');
 }
 

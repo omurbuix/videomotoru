@@ -10,7 +10,7 @@ document.addEventListener('click', e => {
 });
 $('dialog[data-hemen]')?.showModal();
 // Kullanıcı sayfasından gelince düzenleme penceresi açılır.
-if (/^#k-\d+$/.test(location.hash)) { const d = document.getElementById(location.hash.slice(1)); if (d?.tagName === 'DIALOG') { d.showModal(); history.replaceState(null, '', location.pathname + location.search); } }
+if (/^#(k-\d+|d-[a-z-]+)$/.test(location.hash)) { const d = document.getElementById(location.hash.slice(1)); if (d?.tagName === 'DIALOG') { d.showModal(); history.replaceState(null, '', location.pathname + location.search); } }
 document.addEventListener('submit', e => {
   const f = e.target;
   if (!f.dataset.onay) return;
@@ -71,7 +71,7 @@ if ('bayat' in document.body.dataset) {
     await kapaklariAl(j);
     if (!j.adet || ayriliyor) return;
     // Kullanıcı okumaya başladıysa sayfa altından çekilmez, yenilemeyi kendisi seçer.
-    if ($('dialog[open]') || scrollY > 60 || performance.now() - acilis > 4000) {
+    if ($('dialog[open], .b-hata:not([hidden])') || scrollY > 60 || performance.now() - acilis > 4000) {
       document.body.append(Object.assign(document.createElement('button'), { className: 'ana yeni-sayi', textContent: 'Yeni sayılar geldi, göster', onclick: () => location.reload() }));
       return;
     }
@@ -580,3 +580,25 @@ if ($('.takvim')) {
     });
   });
 }
+
+/* ---------- Yayın planı: hazır seçimler ---------- */
+document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => {
+  const g = b.dataset.plan.split(',');
+  for (let i = 1; i <= 7; i++) document.querySelector(`#d-plan [name=g${i}]`).checked = g.includes(String(i));
+}));
+
+/* ---------- Claude promptları ---------- */
+document.querySelectorAll('[data-cl]').forEach(k => {
+  const pre = () => [...k.querySelectorAll('pre')].find(p => !p.hidden);
+  k.querySelectorAll('[data-cl-tur]').forEach(b => b.addEventListener('click', () => {
+    k.querySelectorAll('[data-cl-tur]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    k.querySelectorAll('pre').forEach(p => { p.hidden = p.dataset.t !== b.dataset.clTur; });
+  }));
+  k.querySelector('[data-cl-kopya]').addEventListener('click', async e => {
+    const b = e.currentTarget, p = pre();
+    try { await navigator.clipboard.writeText(p.textContent); b.textContent = 'Kopyalandı'; }
+    catch { getSelection().selectAllChildren(p); b.textContent = 'Seçildi, Ctrl C yap'; }
+    setTimeout(() => { b.textContent = 'Kopyala'; }, 2500);
+  });
+});
+$('#cl-sec')?.addEventListener('change', e => document.querySelectorAll('[data-cl]').forEach(k => { k.hidden = k.dataset.cl !== e.target.value; }));

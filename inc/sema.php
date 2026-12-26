@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 14;
+const SEMA = 15;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -129,6 +129,18 @@ function semayi_guncelle(): void
             sutun_ekle('api_anahtar', 'kapali', "VARCHAR(255) NOT NULL DEFAULT ''");
             sutun_ekle('api_anahtar', 'bitis', 'DATETIME NULL');
             sistem_yaz('sema', '14');
+        }
+        if ((int)sistem('sema', '1') < 15) {
+            $son = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+            foreach (['y_oto' => 'TINYINT NOT NULL DEFAULT 0', 'y_sure' => 'SMALLINT NOT NULL DEFAULT 5', 'y_uslup' => "VARCHAR(10) NOT NULL DEFAULT 'samimi'", 'y_kapsam' => "VARCHAR(10) NOT NULL DEFAULT 'ovgu'", 'y_ornek' => 'TEXT NULL', 'y_oto_an' => 'DATETIME NULL', 'fikir' => 'TINYINT NOT NULL DEFAULT 1'] as $a => $b) sutun_ekle('kullanicilar', $a, $b);
+            foreach (['plan' => "VARCHAR(255) NOT NULL DEFAULT ''", 'plan_uyari' => 'SMALLINT NOT NULL DEFAULT 24', 'ceviri' => "VARCHAR(60) NOT NULL DEFAULT ''", 'temizle' => 'SMALLINT NOT NULL DEFAULT 0'] as $a => $b) sutun_ekle('kanallar', $a, $b);
+            foreach (['gun1' => 'BIGINT NULL', 'dosya_silindi' => 'DATETIME NULL', 'kaynak_video' => 'INT NULL', 'istek' => 'INT NOT NULL DEFAULT 0', 'ceviri_dene' => 'TINYINT NOT NULL DEFAULT 0'] as $a => $b) sutun_ekle('videolar', $a, $b);
+            foreach (['oto' => 'TINYINT NOT NULL DEFAULT 0', 'oto_dene' => 'TINYINT NOT NULL DEFAULT 0', 'cevap_an' => 'DATETIME NULL', 'fikir' => 'TINYINT NOT NULL DEFAULT 0'] as $a => $b) sutun_ekle('yorumlar', $a, $b);
+            db()->exec("CREATE TABLE IF NOT EXISTS film_ceviri (video_id INT NOT NULL, dil VARCHAR(5) NOT NULL, baslik VARCHAR(100) NOT NULL, aciklama TEXT NOT NULL, gitti TINYINT NOT NULL DEFAULT 0, zaman DATETIME NOT NULL, PRIMARY KEY (video_id, dil), FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE)$son");
+            db()->exec("CREATE TABLE IF NOT EXISTS rakipler (id INT AUTO_INCREMENT PRIMARY KEY, kullanici_id INT NOT NULL, yt_id VARCHAR(30) NOT NULL, ad VARCHAR(120) NOT NULL, resim VARCHAR(500) NOT NULL DEFAULT '', abone BIGINT NULL, izlenme BIGINT NULL, zaman DATETIME NULL, UNIQUE KEY (kullanici_id, yt_id), FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE)$son");
+            db()->exec("CREATE TABLE IF NOT EXISTS rakip_film (rakip_id INT NOT NULL, yt VARCHAR(20) NOT NULL, baslik VARCHAR(200) NOT NULL, izlenme BIGINT NOT NULL, yayin DATETIME NOT NULL, sure INT NULL, zaman DATETIME NOT NULL, PRIMARY KEY (rakip_id, yt), FOREIGN KEY (rakip_id) REFERENCES rakipler(id) ON DELETE CASCADE)$son");
+            db()->exec("CREATE TABLE IF NOT EXISTS ekip (kanal_id INT NOT NULL, kullanici_id INT NOT NULL, yetki VARCHAR(10) NOT NULL, olusma DATETIME NOT NULL, PRIMARY KEY (kanal_id, kullanici_id), FOREIGN KEY (kanal_id) REFERENCES kanallar(id) ON DELETE CASCADE, FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE)$son");
+            sistem_yaz('sema', '15');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");

@@ -13,7 +13,7 @@ function tarih_al(string $k): string
     if (!$t || $t->format('Y-m-d') !== $s) throw new Hata('Tarih geçerli değil.');
     return $s;
 }
-function yayin_saati(array $k, string $gun): int { return (new DateTime($gun . ' ' . ($k['oto_saat'] ?: '18:00')))->getTimestamp(); }
+function yayin_saati(array $k, string $gun): int { return (new DateTime($gun . ' ' . plan_saati($k, $gun)))->getTimestamp(); }
 
 /** Takvimde sürüklenen filmin tarihini değiştirir. */
 function i_takvim(): never
@@ -79,7 +79,7 @@ function oto_gonder(int $sure): void
         sorgu('UPDATE videolar SET oto_hata=? WHERE id=?', [mb_substr($m, 0, 250), $v['id']]);
         bildir($v['kullanici_id'], 'otohata-' . $v['id'] . '-' . date('Y-m-d'), '“' . $v['baslik'] . '” YouTube\'a gönderilemedi', $m, 'index.php?s=video&id=' . $v['id']);
     };
-    $sec = 'SELECT v.*, k.kullanici_id, k.oto_saat, k.oto_kat, k.oto_cocuk, k.oto_yapay FROM videolar v JOIN kanallar k ON k.id=v.kanal_id JOIN kullanicilar u ON u.id=k.kullanici_id AND u.aktif=1 ';
+    $sec = 'SELECT v.*, k.kullanici_id, k.oto_saat, k.plan, k.oto_kat, k.oto_cocuk, k.oto_yapay FROM videolar v JOIN kanallar k ON k.id=v.kanal_id JOIN kullanicilar u ON u.id=k.kullanici_id AND u.aktif=1 ';
     foreach (sorgu($sec . "JOIN yt_gonderim g ON g.video_id=v.id WHERE g.oturum<>'' AND g.zaman < NOW() - INTERVAL 5 MINUTE AND k.yt_yetki<>'' ORDER BY g.zaman")->fetchAll() as $v) {
         if (time() >= $son) break;
         try { $surdur($v['id']); } catch (Hata $e) { if ($e->getCode() !== 503) $sorun($v, $e->getMessage()); }
@@ -121,17 +121,22 @@ function s_takvim(): void
     foreach (sorgu($sec . 'v.yayin_tarihi BETWEEN ? AND ? ORDER BY v.sira', [ben()['id'], date('Y-m-d', $bas), date('Y-m-d', strtotime('+' . ($hafta * 7 - 1) . ' days', $bas))]) as $v) $gunler[$v['yayin_tarihi']][] = $v;
     $bos = sorgu($sec . "v.yayin_tarihi IS NULL AND v.durum<>'yayinda' AND v.link='' ORDER BY v.sira LIMIT 200", [ben()['id']])->fetchAll();
     $git = fn(int $n) => 'index.php?s=takvim&ay=' . date('Y-m', strtotime(($n > 0 ? '+' : '') . "$n month", $ilk));
+    // Plandaki boş günler takvimde yer tutucu olarak görünür.
+    $yuva = [];
+    foreach ($kanallar as $x) foreach (plan_yuvalari($x, 62) as [$pg, $ps, , $pv]) if (!$pv) $yuva[$pg][] = [$ps, $x];
+    $planli = array_values(array_filter($kanallar, fn($x) => plan_oku($x)));
     ust('Takvim', 'takvim'); ?>
-<div class="baslik"><h1><?= AYLAR[(int)date('n', $ilk) - 1] . ' ' . date('Y', $ilk) ?></h1><div class="dugmeler"><a class="dugme simge-d" href="<?= $git(-1) ?>" aria-label="Önceki ay"><?= ikon('geri') ?></a><a class="dugme" href="index.php?s=takvim">Bugün</a><a class="dugme simge-d" href="<?= $git(1) ?>" aria-label="Sonraki ay"><?= ikon('ileri') ?></a><?php if ($bos): ?><button class="ana" data-ac="d-sirala">Filmleri günlere diz</button><?php endif ?></div></div>
+<div class="baslik"><h1><?= AYLAR[(int)date('n', $ilk) - 1] . ' ' . date('Y', $ilk) ?></h1><div class="dugmeler"><a class="dugme simge-d" href="<?= $git(-1) ?>" aria-label="Önceki ay"><?= ikon('geri') ?></a><a class="dugme" href="index.php?s=takvim">Bugün</a><a class="dugme simge-d" href="<?= $git(1) ?>" aria-label="Sonraki ay"><?= ikon('ileri') ?></a><?php if ($bos): ?><button data-ac="d-sirala">Filmleri günlere diz</button><?php if ($planli): ?><button class="ana" data-ac="d-plan-diz">Plana göre diz</button><?php endif; endif ?></div></div>
 <p class="bildirim b-hata" id="takvim-hata" role="alert" hidden></p>
 <div class="takvim-sayfa<?= $bos ? '' : ' tek' ?>">
 <section class="panel takvim" aria-label="Takvim"><div class="t-basliklar" aria-hidden="true"><?php foreach (GUNLER as $g) echo '<span>' . $g . '</span>' ?></div>
 <ol class="t-gunler"><?php for ($i = 0; $i < $hafta * 7; $i++): $t = strtotime("+$i days", $bas); $g = date('Y-m-d', $t); $l = $gunler[$g] ?? []; ?>
-<li class="<?= substr($g, 0, 7) !== $ay ? 'disi ' : '' ?><?= $g === date('Y-m-d') ? 'bugun ' : '' ?><?= $l ? '' : 'bossa ' ?><?= $ay === date('Y-m') && $g < date('Y-m-d') ? 'gecti' : '' ?>" <?= $g >= date('Y-m-d') ? 'data-gun-birak="' . $g . '"' : '' ?>><time datetime="<?= $g ?>"><?= date('j', $t) ?><span> <?= AYLAR[(int)date('n', $t) - 1] . ' ' . GUNLER[(int)date('N', $t) - 1] ?></span></time><?php foreach ($l as $v) echo takvim_filmi($v) ?></li>
+<li class="<?= substr($g, 0, 7) !== $ay ? 'disi ' : '' ?><?= $g === date('Y-m-d') ? 'bugun ' : '' ?><?= $l ? '' : 'bossa ' ?><?= $ay === date('Y-m') && $g < date('Y-m-d') ? 'gecti' : '' ?>" <?= $g >= date('Y-m-d') ? 'data-gun-birak="' . $g . '"' : '' ?>><time datetime="<?= $g ?>"><?= date('j', $t) ?><span> <?= AYLAR[(int)date('n', $t) - 1] . ' ' . GUNLER[(int)date('N', $t) - 1] ?></span></time><?php foreach ($l as $v) echo takvim_filmi($v); foreach ($yuva[$g] ?? [] as [$ps, $x]): ?><a class="t-yuva" href="index.php?s=video&kanal=<?= $x['id'] ?>&gun=<?= $g ?>"><b><?= $ps ?></b><small><?= h($x['ad']) ?>, film yok</small></a><?php endforeach ?></li>
 <?php endfor ?></ol><?php if (!$gunler): ?><p class="soluk ic t-yok">Bu ay takvimde film yok.</p><?php endif ?></section>
 <?php if ($bos): ?><section class="panel t-kenar" data-gun-birak=""><div class="panel-ust"><div><h2>Tarihi olmayanlar <span class="sayac"><?= count($bos) ?></span></h2><p class="soluk fare">Tutup bir güne sürükle</p></div></div><div class="t-liste"><?php foreach ($bos as $v) echo takvim_filmi($v) ?></div></section><?php endif ?>
 </div>
 <?php if ($kanallar): ?><div class="dortlu"><?php foreach ($kanallar as $k) saat_karti($k) ?></div><?php endif ?>
+<?php if ($bos && $planli): ?><dialog id="d-plan-diz"><form method="post" class="form"><?= csrf() ?><div><h2>Plana göre diz</h2><p class="soluk">Dosyası yüklenmiş, tarihi olmayan filmler kanalın plandaki boş günlerine sırayla yerleşir.</p></div><label>Kanal<select name="kanal"><?php foreach ($planli as $x): ?><option value="<?= $x['id'] ?>"><?= h($x['ad']) ?></option><?php endforeach ?></select></label><div class="dugmeler sag"><button type="button" data-kapat>Vazgeç</button><button class="ana" name="islem" value="plan_diz">Yerleştir</button></div></form></dialog><?php endif ?>
 <?php if ($bos): ?><dialog id="d-sirala"><form method="post" class="form"><?= csrf() ?><div><h2>Filmleri günlere diz</h2><p class="soluk">Tarihi olmayan filmler, film numarasına göre sırayla yerleşir.</p></div>
   <label>Kanal<select name="kanal"><?php foreach (array_count_values(array_column($bos, 'kanal_id')) as $kid => $n): $ad = array_column($kanallar, 'ad', 'id')[$kid]; ?><option value="<?= $kid ?>"><?= h($ad) ?>, <?= $n ?> film</option><?php endforeach ?></select></label>
   <div class="ikili"><label>İlk film ne zaman?<input type="date" name="baslangic" value="<?= date('Y-m-d', strtotime('+1 day')) ?>" min="<?= date('Y-m-d') ?>" required></label>
