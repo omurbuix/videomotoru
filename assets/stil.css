@@ -771,3 +771,8 @@ td.s small{display:block;font-weight:550;font-size:.83rem}
   .n-eski{left:50%}
   .n-eksen span:nth-child(even){display:none}
 }
+.y-anlam{font-size:.92rem;margin-top:-.2rem}
+.y-cevir{font-size:.88rem}
+.y-bagla{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.7rem 1.2rem}
+.y-bagla p{flex:1 1 320px}
+#d-sablon summary{cursor:pointer;font-weight:600;padding:.4rem 0}

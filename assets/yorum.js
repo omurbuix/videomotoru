@@ -20,6 +20,8 @@
     const k = e.target.closest('[data-y-kopya]');
     if (k) { try { await navigator.clipboard.writeText($('textarea', li).value); k.textContent = 'Kopyalandı'; } catch { $('textarea', li).select(); } }
   });
+  // Metin değişince eski anlam yanıltmasın.
+  document.addEventListener('input', e => { if (e.target.matches('.y-orta textarea')) $('.y-anlam', kart(e.target))?.remove(); });
   document.addEventListener('change', e => { if (e.target.matches('.y-sec')) topla(); });
   $('#y-kanal')?.addEventListener('change', e => { location.href = e.target.value; });
   $('#y-hepsi')?.addEventListener('change', e => { for (const li of hepsi()) { const s = $('.y-sec', li); if (s) s.checked = e.target.checked && !!$('textarea', li)?.value.trim(); } topla(); });
@@ -35,7 +37,7 @@
   $('#y-yz')?.addEventListener('click', async e => {
     const b = e.currentTarget, l = hepsi().filter(li => $('textarea', li)).slice(0, 15);
     b.disabled = true;
-    try { const j = await gonder('yorum_yz', alanlar({ idler: l.map(x => x.dataset.yorum).join(',') })); for (const li of l) if (j.taslak[li.dataset.yorum]) { $('textarea', li).value = j.taslak[li.dataset.yorum]; li.classList.add('hazirlandi'); } }
+    try { const j = await gonder('yorum_yz', alanlar({ idler: l.map(x => x.dataset.yorum).join(',') })); for (const li of l) if (j.taslak[li.dataset.yorum]) { $('textarea', li).value = j.taslak[li.dataset.yorum]; $('.y-anlam', li)?.remove(); li.classList.add('hazirlandi'); } }
     catch (x) { $('.hata', l[0]).textContent = x.message; }
     b.disabled = false;
   });
