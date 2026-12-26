@@ -28,6 +28,7 @@ const IKONLAR = [
     'onay' => '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 12.300l2.400 2.400 4.700-5"/>',
     'ileri' => '<path d="M9.500 5L16 12l-6.500 7"/>',
     'zil' => '<path d="M6.500 10a5.500 5.500 0 0 1 11 0c0 4.500 2 6 2 6h-15s2-1.500 2-6z"/><path d="M10 19a2.200 2.200 0 0 0 4 0"/>',
+    'takvim' => '<rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',
     'liste' => '<rect x="3.500" y="4.500" width="17" height="6" rx="1.800"/><rect x="3.500" y="13.500" width="17" height="6" rx="1.800"/><path d="M7 7.500h.01M7 16.500h.01"/>',
     'oynat' => '<circle cx="12" cy="12" r="8.500"/><path d="M10.300 9l4.700 3-4.700 3z"/>',
     'geri' => '<path d="M14.500 5L8 12l6.500 7"/>',
@@ -83,12 +84,13 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
 <body class="<?= $k ? 'icerde' : 'disarda' ?>" <?= $bayat ? 'data-bayat' : '' ?>>
 <?php if ($k):
         $menu = function (string $url, string $ad, string $ikon, string $isaret) use ($m) {
-            echo '<a href="' . h($url) . '" data-ipucu="' . h($ad) . '" aria-label="' . h($ad) . '" ' . $m($isaret) . '>' . $ikon . '<span>' . h($ad) . '</span></a>';
+            echo '<a href="' . h($url) . '" data-ipucu="' . h($ad) . '" aria-label="' . h($ad) . '" ' . $m($isaret) . '>' . $ikon . '<span>' . h(['Genel bakış' => 'Genel', 'Tüm kanallar' => 'Kanallar'][$ad] ?? $ad) . '</span></a>';
         }; ?>
 <aside class="yan">
   <a class="logo" href="index.php" aria-label="<?= h(ayar('site_adi')) ?>"><?= logo() ?></a>
   <nav aria-label="Ana menü"><?php
     $menu('index.php', 'Genel bakış', ikon('ev'), 'kanallar');
+    $menu('index.php?s=takvim', 'Takvim', ikon('takvim'), 'takvim');
     if ($k['yonetici']) $menu('index.php?s=kanallar', 'Tüm kanallar', ikon('liste'), 'tum');
     if ($k['yonetici']) $menu('index.php?s=kullanicilar', 'Yönetim', ikon('kisiler'), 'kullanicilar');
     $menu('index.php?s=hesap', 'Hesabım', ikon('kisi'), 'hesap'); ?></nav>
@@ -291,19 +293,21 @@ function uretim_hatti(array $videolar): void
 {
     $asamalar = ['dosyasiz' => ['Dosya bekliyor', 'yukle'], 'taslak' => ['Taslak', 'kalem'], 'hazir' => ['Yayına hazır', 'roket'], 'yayinda' => ['Yayında', 'onay']];
     $g = array_fill_keys(array_keys($asamalar), []);
-    foreach ($videolar as $v) $g[asama($v)][] = $v; ?>
-<section class="panel hat">
+    foreach ($videolar as $v) $g[asama($v)][] = $v;
+    // Üretimde film yoksa boş kutular yerine tek satırlık özet yeter.
+    $dolu = max(count($g['dosyasiz']), count($g['taslak']), count($g['hazir'])); ?>
+<section class="panel hat<?= $dolu ? '' : ' ozet' ?>">
   <div class="panel-ust"><div><h2>Üretim hattı</h2><p class="soluk">Filmlerin şu an hangi aşamada</p></div></div>
   <div class="asamalar">
   <?php foreach ($asamalar as $a => [$ad, $ikon]): ?>
     <div class="asama <?= $a ?>">
       <div class="asama-ust"><span class="karo"><?= ikon($ikon) ?><b><?= count($g[$a]) ?></b></span></div>
       <h3><?= $ad ?></h3>
-      <?php foreach (array_slice($g[$a], 0, 2) as $v): $u = kapak_url($v); ?>
+      <?php foreach (array_slice($g[$a], 0, min(2, $dolu)) as $v): $u = kapak_url($v); ?>
       <a href="index.php?s=video&id=<?= $v['id'] ?>"><span class="kare"><?= $u ? '<img src="' . h($u) . '" alt="" loading="lazy">' : ikon('video') ?></span><b><?= h($v['baslik']) ?></b><small><?= $v['izlenme'] !== null ? kisa($v['izlenme']) . ' izlenme' : h($v['kanal_ad']) ?></small></a>
       <?php endforeach;
-      if (count($g[$a]) > 2) echo '<p class="soluk">+' . (count($g[$a]) - 2) . ' film daha</p>';
-      if (!$g[$a]) echo '<p class="asama-bos soluk">Bu aşamada film yok</p>' ?>
+      if ($dolu && count($g[$a]) > min(2, $dolu)) echo '<p class="soluk">+' . (count($g[$a]) - min(2, $dolu)) . ' film daha</p>';
+      if ($dolu && !$g[$a]) echo '<p class="asama-bos soluk">Bu aşamada film yok</p>' ?>
     </div>
   <?php endforeach ?>
   </div>
@@ -316,7 +320,8 @@ function bekleyenler(array $videolar): array
     foreach ($videolar as $v) {
         $is = match (true) {
             $v['yuk_boyut'] > 0 => [0, 'Yükleme yarım kaldı, devam et', 'yukle'],
-            $v['durum'] === 'hazir' && $v['dosya'] !== '' => [1, 'YouTube\'da yayınla', 'roket'],
+            $v['oto_hata'] !== '' => [1, 'Gönderilemedi, yeni gün seç', 'takvim'],
+            $v['durum'] === 'hazir' && $v['dosya'] !== '' && $v['link'] === '' && !($v['oto'] && $v['yayin_tarihi']) => [1, 'YouTube\'da yayınla', 'roket'],
             $v['durum'] === 'yayinda' && $v['link'] === '' => [2, 'YouTube linkini ekle', 'dis'],
             $v['dosya'] === '' && $v['durum'] !== 'yayinda' => [3, 'Video dosyasını yükle', 'yukle'],
             default => null,
@@ -415,7 +420,7 @@ function s_tum_kanallar(): void
 function s_kanallar(): void
 {
     $kanallar = sorgu("SELECT k.*, (SELECT COUNT(*) FROM videolar v WHERE v.kanal_id=k.id) adet FROM kanallar k WHERE k.kullanici_id=? ORDER BY k.izlenme DESC, k.ad", [ben()['id']])->fetchAll();
-    $videolar = sorgu('SELECT v.*, k.ad kanal_ad FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.kullanici_id=? ORDER BY v.id DESC', [ben()['id']])->fetchAll();
+    $videolar = sorgu('SELECT v.*, k.ad kanal_ad, k.oto FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.kullanici_id=? ORDER BY v.id DESC', [ben()['id']])->fetchAll();
     $topla = fn(string $a) => array_filter(array_column($kanallar, $a), 'is_int') ? array_sum(array_column($kanallar, $a)) : null;
     $asama = array_count_values(array_map('asama', $videolar)) + ['hazir' => 0, 'yayinda' => 0];
     $bekleyen = bekleyenler($videolar);
@@ -423,6 +428,7 @@ function s_kanallar(): void
     $selam = $saat >= 5 && $saat < 12 ? 'Günaydın' : ($saat >= 12 && $saat < 18 ? 'İyi günler' : 'İyi akşamlar');
     $gun = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'][(int)date('w')];
     $ay = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'][(int)date('n') - 1];
+    $asama['hazir'] -= count(array_filter($videolar, fn($v) => asama($v) === 'hazir' && $v['link'] !== '')); // YouTube'da sırada bekleyenler
     $durum = !$kanallar ? 'İlk kanalını ekleyelim.' : ($asama['hazir'] ? $asama['hazir'] . ' filmin yayına hazır.' : ($bekleyen ? count($bekleyen) . ' film senden bir adım bekliyor.' : 'Bekleyen işin yok.'));
     ust('Genel bakış', 'kanallar', true); ?>
 <div class="karsilama">
@@ -450,6 +456,7 @@ function s_kanallar(): void
       <li><a href="index.php?s=video&id=<?= $v['id'] ?>"><span class="karo-k"><?= ikon($ikon) ?></span><span><b><?= h($v['baslik']) ?></b><small><?= $is ?></small></span><?= ikon('ileri') ?></a></li>
     <?php endforeach ?></ul><?php else: ?><p class="soluk ic">Bekleyen işin yok.</p><?php endif ?>
   </section>
+  <?php yaklasanlar($videolar) ?>
   <section class="panel">
     <div class="panel-ust"><h2>Kanallar</h2></div>
     <ul class="kanallar"><?php foreach ($kanallar as $c): ?>
@@ -483,7 +490,7 @@ function s_kanal(array $c): void
 <div class="baslik">
   <div class="kimlik"><?= avatar($c) ?><div><h1><?= h($c['ad']) ?></h1><a href="<?= h($c['link']) ?>" target="_blank" rel="noopener"><?= h(rawurldecode(preg_replace('~^https?://(www\.)?~', '', $c['link']))) . ikon('dis') ?></a></div></div>
   <?php if (!$benim): ?><span class="rozet hazir"><?= h($sahip['ad']) ?> kullanıcısının kanalı</span><?php else: ?>
-  <div class="dugmeler"><?php tazele_dugme() ?><button data-ac="kanal-form"><?= ikon('kalem') ?>Düzenle</button><a class="dugme ana" href="index.php?s=video&kanal=<?= $c['id'] ?>"><?= ikon('arti') ?>Film ekle</a></div><?php endif ?>
+  <div class="dugmeler"><?php tazele_dugme() ?><button data-ac="kanal-form"><?= ikon('kalem') ?>Düzenle</button><?php if ($c['yt_yetki'] !== ''): ?><button data-ac="d-oto"><?= ikon('roket') ?>Otomatik gönderim<?= $c['oto'] ? ': açık' : '' ?></button><?php endif ?><a class="dugme" href="index.php?s=toplu&kanal=<?= $c['id'] ?>"><?= ikon('yukle') ?>Toplu yükle</a><a class="dugme ana" href="index.php?s=video&kanal=<?= $c['id'] ?>"><?= ikon('arti') ?>Film ekle</a></div><?php endif ?>
 </div>
 <?php if ($c['notlar']): ?><p class="not"><?= nl2br(h($c['notlar'])) ?></p><?php endif;
     yt_uyari();
@@ -517,7 +524,7 @@ function s_kanal(array $c): void
     <?= csrf() ?><input type="hidden" name="islem" value="kanal_sil"><input type="hidden" name="id" value="<?= $c['id'] ?>"><button class="sil">Kanalı sil</button>
   </form><?php endif ?>
 </footer>
-<?php if ($benim) kanal_dialog($c);
+<?php if ($benim) { kanal_dialog($c); if ($c['yt_yetki'] !== '') oto_dialog($c); }
     alt();
 }
 
@@ -540,7 +547,8 @@ function yt_gonder_paneli(array $v): void
     }
     if (!$v['dosya']) return;
     $k = satir('SELECT * FROM kanallar WHERE id=?', [$v['kanal_id']]);
-    $yarim = $g && $g['oturum'] !== '' && $g['dosya'] === $v['dosya']; ?>
+    $yarim = $g && $g['oturum'] !== '' && $g['dosya'] === $v['dosya'];
+    $sirada = $k['oto'] && $k['yt_yetki'] !== '' && $v['durum'] === 'hazir' && $v['yayin_tarihi'] && $v['oto_hata'] === ''; ?>
     <section class="panel ic" id="yt-panel" <?= $yarim ? 'data-yarim' : '' ?>><h2>YouTube'a gönder</h2>
     <?php if (!yt_gonderim_acik()): ?>
       <p class="soluk"><?= ben()['yonetici'] ? 'Filmi buradan tek tuşla YouTube\'a göndermek için bir kerelik kurulum gerekiyor.' : 'Yönetici kurulumu tamamlayınca filmi buradan YouTube\'a gönderebileceksin.' ?></p>
@@ -549,7 +557,7 @@ function yt_gonder_paneli(array $v): void
       <p class="soluk"><?= h($k['ad']) ?> kanalının Google hesabıyla bir kere izin ver, sonra filmlerini buradan gönder.</p>
       <button form="yt-bagla-f"><?= ikon('dis') ?>YouTube hesabını bağla</button>
     <?php else: ?>
-      <div id="yt-hazir"><p class="soluk"><?= $yarim ? 'Gönderim %' . floor($g['konum'] / max(1, $g['toplam']) * 100) . ' noktasında yarım kaldı.' : 'Başlık, açıklama, etiketler ve kapak buradan alınır.' ?></p>
+      <div id="yt-hazir"><p class="soluk"><?= $yarim ? 'Gönderim %' . floor($g['konum'] / max(1, $g['toplam']) * 100) . ' noktasında yarım kaldı.' : ($sirada ? 'Kendiliğinden gönderilecek. Yayın: ' . date('d.m.Y H:i', yayin_saati($k, $v['yayin_tarihi'])) . '. Beklemeden şimdi de gönderebilirsin.' : ($k['oto'] ? 'Yayın tarihi seçip durumu "Yayına hazır" yaparsan kendiliğinden gider.' : 'Başlık, açıklama, etiketler ve kapak buradan alınır.')) ?></p><?php if ($v['oto_hata']): ?><p class="bildirim b-hata"><?= h($v['oto_hata']) ?></p><?php endif ?>
         <div class="dugmeler"><button type="button" class="ana" <?= $yarim ? 'id="yt-devam"' : 'data-ac="yt-gonder"' ?>><?= $yarim ? 'Kaldığı yerden devam et' : 'YouTube\'a gönder' ?></button><?php if ($yarim): ?><button type="button" data-yt-iptal>Gönderimi iptal et</button><?php endif ?></div></div>
       <div id="yt-ilerleme" hidden><p class="yuk-ust"><b>YouTube'a gönderiliyor</b><b id="yt-yuzde">%0</b></p><progress id="yt-cubuk" max="100" value="0" aria-label="YouTube'a gönderme ilerlemesi"></progress>
         <p id="yt-bilgi" role="status"></p><div class="dugmeler"><button type="button" id="yt-tekrar" hidden>Tekrar dene</button><button type="button" data-yt-iptal>Gönderimi iptal et</button></div></div>
@@ -611,8 +619,8 @@ function s_video(): void
   <div class="sutun">
     <section class="panel form ic">
       <h2>Bilgiler</h2>
-      <label>Başlık<input name="baslik" value="<?= h($v['baslik']) ?>" maxlength="200" required></label>
-      <label>Açıklama<textarea name="aciklama" rows="8" maxlength="5000"><?= h($v['aciklama']) ?></textarea></label>
+      <label>Başlık<input name="baslik" value="<?= h($v['baslik']) ?>" maxlength="200" data-sinir="100" required></label>
+      <label>Açıklama<textarea name="aciklama" rows="8" maxlength="5000" data-sinir="5000"><?= h($v['aciklama']) ?></textarea></label>
       <label>Etiketler<input name="etiketler" value="<?= h($v['etiketler']) ?>" placeholder="çizgi film, orman, macera" maxlength="500"><small>Virgülle ayır</small></label>
     </section>
     <section class="panel form ic">

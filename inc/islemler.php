@@ -136,7 +136,7 @@ function i_kanal_kaydet(): void
         sorgu('UPDATE kanallar SET ad=?, link=?, notlar=? WHERE id=?', [...$v, $id]);
         if ($eski['link'] !== $v[1]) {
             yt_izni_birak($eski['yt_yetki']);
-            sorgu("UPDATE kanallar SET yt_id='', yt_yetki='', yt_erisim='', yt_erisim_son=0, dk_yil=NULL, dk_ay=NULL, ort_sure=NULL, ort_yuzde=NULL, analiz_hata='', yt_tam=0, yt_resim='', yt_hata='', yt_zaman=NULL, abone=NULL, izlenme=NULL WHERE id=?", [$id]);
+            sorgu("UPDATE kanallar SET yt_id='', yt_yetki='', yt_erisim='', yt_erisim_son=0, oto=0, dk_yil=NULL, dk_ay=NULL, ort_sure=NULL, ort_yuzde=NULL, analiz_hata='', yt_tam=0, yt_resim='', yt_hata='', yt_zaman=NULL, abone=NULL, izlenme=NULL WHERE id=?", [$id]);
             sorgu('DELETE FROM kanal_gun WHERE kanal_id=?', [$id]);
             sorgu('DELETE FROM yt_atla WHERE kanal_id=?', [$id]);
         }
@@ -186,7 +186,7 @@ function i_video_kaydet(): void
     $link = youtube_link(metin('link', 300), false);
     $v = [$kanal['id'], $sira, metin('baslik', 200, true, 'Başlık'), metin('aciklama', 5000), metin('etiketler', 500), $link, $durum, $tarih ?: null, metin('notlar', 5000)];
     if ($id) {
-        sorgu('UPDATE videolar SET kanal_id=?,sira=?,baslik=?,aciklama=?,etiketler=?,link=?,durum=?,yayin_tarihi=?,notlar=? WHERE id=?', [...$v, $id]);
+        sorgu('UPDATE videolar SET kanal_id=?,sira=?,baslik=?,aciklama=?,etiketler=?,link=?,durum=?,yayin_tarihi=?,notlar=?,oto_hata=\'\' WHERE id=?', [...$v, $id]);
     } else {
         sorgu('INSERT INTO videolar (kanal_id,sira,baslik,aciklama,etiketler,link,durum,yayin_tarihi,notlar) VALUES (?,?,?,?,?,?,?,?,?)', $v);
         $id = (int)db()->lastInsertId();

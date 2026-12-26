@@ -145,40 +145,49 @@ function yt_erisim(int $kanal): string
 
 /* ---------- Gönderme ---------- */
 
-/** Ayarları alıp YouTube'da yükleme oturumu açar. */
+/** Filmi elle gönderme formu. */
 function i_yt_basla(): never
 {
     $v = videom((int)($_POST['id'] ?? 0));
-    if (!$v['dosya']) throw new Hata('Önce video dosyasını yükle.');
-    if ($v['link'] !== '') throw new Hata('Bu filmin YouTube linki zaten var. Yeniden göndermek için önce linki sil.');
     $z = is_string($_POST['gizlilik'] ?? null) ? $_POST['gizlilik'] : '';
     if (!in_array($z, ['public', 'unlisted', 'private', 'zamanla'], true)) throw new Hata('Kimlerin görebileceğini seç.');
     if (!in_array($_POST['cocuk'] ?? '', ['0', '1'], true)) throw new Hata('Videonun çocuklara özel olup olmadığını seç.');
     $kat = (string)($_POST['kategori'] ?? '1');
     if (!isset(YT_KATEGORILER[$kat])) throw new Hata('Kategori geçerli değil.');
+    $t = $z === 'zamanla' ? DateTime::createFromFormat('!Y-m-d\TH:i', metin('zaman', 16, true, 'Yayın zamanı')) : null;
+    if ($t === false) throw new Hata('Yayın zamanı geçerli değil.');
+    session_write_close();
+    json(['tamam' => true] + yt_oturum_ac($v, ['gizlilik' => $z, 'zaman' => $t?->getTimestamp(), 'cocuk' => $_POST['cocuk'] === '1', 'kategori' => $kat, 'yapay' => isset($_POST['yapay']), 'bildir' => isset($_POST['bildir'])]));
+}
+/** YouTube'da yükleme oturumu açar; açık oturum varsa ona devam edilir. */
+function yt_oturum_ac(array $v, array $a): array
+{
+    if (!$v['dosya']) throw new Hata('Önce video dosyasını yükle.');
+    if ($v['link'] !== '') throw new Hata('Bu filmin YouTube linki zaten var. Yeniden göndermek için önce linki sil.');
     if (mb_strlen($v['baslik']) > 100) throw new Hata('YouTube başlığı en fazla 100 karakter olabilir. Seninki ' . mb_strlen($v['baslik']) . ' karakter.');
     if (preg_match('/[<>]/', $v['baslik'] . $v['aciklama'])) throw new Hata('YouTube başlıkta ve açıklamada < ve > işaretlerini kabul etmiyor.');
     $etiketler = array_values(array_filter(array_map('trim', explode(',', $v['etiketler'])), 'strlen'));
     if (array_sum(array_map(fn($e) => mb_strlen($e) + 1 + (str_contains($e, ' ') ? 2 : 0), $etiketler)) > 500) throw new Hata('Etiketler YouTube sınırını aşıyor, birkaçını sil.');
-    $durum = ['privacyStatus' => $z === 'zamanla' ? 'private' : $z, 'selfDeclaredMadeForKids' => $_POST['cocuk'] === '1', 'containsSyntheticMedia' => isset($_POST['yapay'])];
+    $z = $a['gizlilik'];
+    $durum = ['privacyStatus' => $z === 'zamanla' ? 'private' : $z, 'selfDeclaredMadeForKids' => $a['cocuk'], 'containsSyntheticMedia' => $a['yapay']];
     $yayin = null;
     if ($z === 'zamanla') {
-        $t = DateTime::createFromFormat('!Y-m-d\TH:i', metin('zaman', 16, true, 'Yayın zamanı'));
-        if (!$t || $t->getTimestamp() < time() + 900) throw new Hata('Yayın zamanı en az 15 dakika sonrası olmalı.');
-        $yayin = $t->format('Y-m-d H:i:s');
-        $durum['publishAt'] = $t->format(DATE_ATOM);
+        if ($a['zaman'] < time() + 900) throw new Hata('Yayın zamanı en az 15 dakika sonrası olmalı.');
+        $yayin = date('Y-m-d H:i:s', $a['zaman']);
+        $durum['publishAt'] = date(DATE_ATOM, $a['zaman']);
     }
     if (!is_file($yol = depo('video/' . $v['dosya']))) throw new Hata('Video dosyası depoda bulunamadı.');
-    session_write_close();
-    if (!deger('SELECT GET_LOCK(?, 5)', ['film_yt_' . $v['id']])) throw new Hata('Bu film şu an başka bir pencerede gönderiliyor.');
+    if (!deger('SELECT GET_LOCK(?, 5)', ['film_yt_' . $v['id']])) throw new Hata('Bu film şu an gönderiliyor.', 503);
+    // Kilit beklenirken başka bir yer göndermeyi bitirmiş olabilir.
+    if (deger('SELECT link FROM videolar WHERE id=?', [$v['id']]) !== '') throw new Hata('Bu film YouTube\'a gönderilmiş. Sayfayı yenile.');
     $var = satir('SELECT * FROM yt_gonderim WHERE video_id=?', [$v['id']]);
-    if ($var && $var['oturum'] !== '' && $var['dosya'] === $v['dosya']) json(['tamam' => true, 'konum' => $var['konum'], 'toplam' => $var['toplam']]);
-    [$d, $j, $b] = google('POST', (ayar('yt_yukle') ?: 'https://www.googleapis.com/upload/youtube/v3') . '/videos?' . http_build_query(['uploadType' => 'resumable', 'part' => 'snippet,status', 'notifySubscribers' => isset($_POST['bildir']) ? 'true' : 'false']),
+    if ($var && $var['oturum'] !== '' && $var['dosya'] === $v['dosya']) return ['konum' => $var['konum'], 'toplam' => $var['toplam']];
+    [$d, $j, $b] = google('POST', (ayar('yt_yukle') ?: 'https://www.googleapis.com/upload/youtube/v3') . '/videos?' . http_build_query(['uploadType' => 'resumable', 'part' => 'snippet,status', 'notifySubscribers' => $a['bildir'] ? 'true' : 'false']),
         ['Authorization: Bearer ' . yt_erisim($v['kanal_id']), 'Content-Type: application/json; charset=UTF-8', 'X-Upload-Content-Length: ' . $v['boyut'], 'X-Upload-Content-Type: application/octet-stream'],
-        json_encode(['snippet' => ['title' => $v['baslik'], 'description' => $v['aciklama'], 'tags' => $etiketler, 'categoryId' => $kat], 'status' => $durum], JSON_UNESCAPED_UNICODE));
-    if ($d !== 200 || empty($b['location'])) throw new Hata($d === 0 ? 'YouTube\'a bağlanılamadı. Tekrar dene.' : yt_gonder_hatasi($d, $j));
+        json_encode(['snippet' => ['title' => $v['baslik'], 'description' => $v['aciklama'], 'tags' => $etiketler, 'categoryId' => $a['kategori']], 'status' => $durum], JSON_UNESCAPED_UNICODE));
+    if ($d !== 200 || empty($b['location'])) throw new Hata($d === 0 || $d >= 500 ? 'YouTube\'a bağlanılamadı. Tekrar dene.' : yt_gonder_hatasi($d, $j), $d === 0 || $d >= 500 ? 503 : 0);
     sorgu('REPLACE INTO yt_gonderim (video_id,oturum,dosya,toplam,konum,gizlilik,yayin,uyari,zaman) VALUES (?,?,?,?,0,?,?,\'\',NOW())', [$v['id'], sir_kapat($b['location']), $v['dosya'], filesize($yol), $z, $yayin]);
-    json(['tamam' => true, 'konum' => 0, 'toplam' => $v['boyut']]);
+    return ['konum' => 0, 'toplam' => $v['boyut']];
 }
 
 /** Yaklaşık 20 saniyelik bölüm gönderir; tarayıcı bitene kadar tekrar çağırır. */

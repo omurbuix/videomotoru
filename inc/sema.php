@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 5;
+const SEMA = 6;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -61,6 +61,15 @@ function semayi_guncelle(): void
                 url VARCHAR(200) NOT NULL, zaman DATETIME NOT NULL, okundu TINYINT NOT NULL DEFAULT 0, posta TINYINT NOT NULL DEFAULT 0, tg TINYINT NOT NULL DEFAULT 0, deneme TINYINT NOT NULL DEFAULT 0,
                 UNIQUE KEY (kullanici_id, anahtar), FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
             sistem_yaz('sema', '5');
+        }
+        if ((int)sistem('sema', '1') < 6) {
+            sutun_ekle('kanallar', 'oto', 'TINYINT NOT NULL DEFAULT 0');
+            sutun_ekle('kanallar', 'oto_saat', "VARCHAR(5) NOT NULL DEFAULT '18:00'");
+            sutun_ekle('kanallar', 'oto_kat', "VARCHAR(3) NOT NULL DEFAULT '1'");
+            sutun_ekle('kanallar', 'oto_cocuk', 'TINYINT NULL');
+            sutun_ekle('kanallar', 'oto_yapay', 'TINYINT NOT NULL DEFAULT 0');
+            sutun_ekle('videolar', 'oto_hata', "VARCHAR(250) NOT NULL DEFAULT ''");
+            sistem_yaz('sema', '6');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");

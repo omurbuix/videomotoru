@@ -410,7 +410,7 @@ if (sayfa) {
     $('#yt-hazir').hidden = $('#yt-tekrar').hidden = true;
     $('#yt-ilerleme').hidden = false;
     const yaz = (m, hata) => { $('#yt-bilgi').textContent = m; $('#yt-bilgi').className = hata ? 'hata' : ''; };
-    yaz('Bağlanıyor. Bitene kadar bu sayfayı açık tut.');
+    yaz('Bağlanıyor. Sayfayı kapatırsan sunucu en geç bir saat içinde kaldığı yerden devam eder.');
     let t0 = 0, k0 = 0;
     for (let deneme = 0; !durdur;) {
       try {
@@ -421,7 +421,7 @@ if (sayfa) {
         if (!t0) { t0 = performance.now(); k0 = j.konum; }
         $('#yt-yuzde').textContent = '%' + Math.floor(y);
         $('#yt-cubuk').value = y;
-        yaz(`${boyut(j.konum)} / ${boyut(j.toplam)}${hiz > 0 ? `, yaklaşık ${kalan((j.toplam - j.konum) / hiz)} kaldı` : ''}. Bitene kadar bu sayfayı açık tut.`);
+        yaz(`${boyut(j.konum)} / ${boyut(j.toplam)}${hiz > 0 ? `, yaklaşık ${kalan((j.toplam - j.konum) / hiz)} kaldı` : ''}. Sayfayı kapatırsan sunucu en geç bir saat içinde kaldığı yerden devam eder.`);
       } catch (h) {
         if (durdur) break;
         if ((h.gecici || h instanceof TypeError) && ++deneme <= 20) {
@@ -490,4 +490,34 @@ if ($('[data-tg-bekle]')) {
     if (document.hidden) return;
     try { if ((await gonder('tg_durum', alanlar({}))).bagli) { clearInterval(bak); location.href = 'index.php?s=hesap'; } } catch { /* bir sonraki denemede bakılır */ }
   }, 3000);
+}
+
+/* ---------- Harf sayacı ---------- */
+document.querySelectorAll('[data-sinir]').forEach(a => {
+  const s = Object.assign(document.createElement('small'), { className: 'harf' }), ust = +a.dataset.sinir;
+  const yaz = () => { const n = [...a.value].length; s.textContent = `${n} / ${ust}` + (n > ust ? ', YouTube bu kadar uzununu almaz' : ''); s.classList.toggle('hata', n > ust); };
+  a.after(s);
+  a.addEventListener('input', yaz);
+  yaz();
+});
+
+/* ---------- Takvim: sürükleyip güne bırakma ---------- */
+if ($('.takvim')) {
+  let film = null;
+  document.addEventListener('dragstart', e => { film = e.target.closest?.('[data-film]'); if (film) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', film.dataset.film); film.classList.add('tasiniyor'); } });
+  document.addEventListener('dragend', () => { film?.classList.remove('tasiniyor'); film = null; document.querySelectorAll('.ustunde').forEach(x => x.classList.remove('ustunde')); });
+  document.querySelectorAll('[data-gun-birak]').forEach(g => {
+    g.addEventListener('dragover', e => { if (!film) return; e.preventDefault(); g.classList.add('ustunde'); });
+    g.addEventListener('dragleave', e => { if (!g.contains(e.relatedTarget)) g.classList.remove('ustunde'); });
+    g.addEventListener('drop', async e => {
+      if (!film) return;
+      e.preventDefault();
+      const f = film, eski = f.parentElement, yer = f.nextSibling, uyari = $('#takvim-hata');
+      if (g.contains(f)) return;
+      (g.querySelector('.t-liste') || g).append(f);
+      uyari.hidden = true;
+      try { await gonder('takvim', alanlar({ id: f.dataset.film, tarih: g.dataset.gunBirak })); }
+      catch (h) { eski.insertBefore(f, yer); uyari.textContent = h.message; uyari.hidden = false; }
+    });
+  });
 }
