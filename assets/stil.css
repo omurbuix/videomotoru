@@ -899,3 +899,24 @@ td.s small{display:block;font-weight:550;font-size:.83rem}
 .kur-bul .ara input{padding-left:2.7rem!important}
 .kur-bul .ara .ikon{top:50%;translate:0 -50%;margin:0}
 @media (max-width:640px){.ke-yol{grid-template-columns:repeat(3,minmax(0,1fr))}.ke-yol li{flex-direction:column;gap:.4rem;padding:.7rem .4rem;text-align:center}.ke-yol small{display:none}.ke-yol b{font-size:.88rem}}
+
+/* Claude bağlantısı */
+.cl-yeni{padding:clamp(1.1rem,3vw,1.7rem);display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+.cl-yeni>h2{font-size:1.35rem;letter-spacing:-.02em}
+.cl-yeni .bildirim{margin:0}
+.cl-link{display:flex;gap:.7rem;align-items:center;padding:.55rem .55rem .55rem 1rem;border:1.5px solid var(--veri);border-radius:14px;background:var(--duz)}
+.cl-link code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.95rem}
+.cl-anahtar>ul{list-style:none;padding:0 1.25rem .6rem}
+.cl-anahtar li{padding:.9rem 0;display:grid;gap:.6rem}
+.cl-anahtar li+li{border-top:1px solid var(--cizgi)}
+.cl-kanal{display:flex;align-items:center;gap:.85rem}
+.cl-kanal>div{flex:1;min-width:0;display:grid}
+.cl-kanal .avatar,.cl-kanal .karo-k{width:42px;height:42px;flex:none}
+.cl-kanal b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-satir{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:1rem;margin-left:calc(42px + .85rem);padding:.5rem .6rem .5rem .9rem;border-radius:12px;background:var(--ince)}
+.cl-satir>span{display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:baseline}
+.cl-ornek{display:grid;gap:.8rem;align-content:start}
+.cl-ornek ul{list-style:none;padding:0;display:grid;gap:.6rem}
+.cl-ornek li{padding:.75rem .95rem;border-radius:4px 16px 16px 16px;background:var(--ince)}
+.cl-ornek h3{margin-top:.4rem}
+@media (max-width:640px){.cl-link{flex-direction:column;align-items:stretch;padding:.9rem}.cl-kanal{flex-wrap:wrap}.cl-kanal button{width:100%}.cl-satir{margin-left:0;grid-template-columns:minmax(0,1fr) auto}.cl-satir>small{grid-column:1;grid-row:2}}

@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 12;
+const SEMA = 13;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -115,6 +115,15 @@ function semayi_guncelle(): void
         if ((int)sistem('sema', '1') < 12) {
             sutun_ekle('kullanicilar', 'son_giris', 'DATETIME NULL');
             sistem_yaz('sema', '12');
+        }
+        if ((int)sistem('sema', '1') < 13) {
+            $son = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+            db()->exec("CREATE TABLE IF NOT EXISTS api_anahtar (id INT AUTO_INCREMENT PRIMARY KEY, kullanici_id INT NOT NULL, kanal_id INT NULL, ozet CHAR(64) NOT NULL, son4 CHAR(4) NOT NULL, yayin TINYINT NOT NULL DEFAULT 0, olusma DATETIME NOT NULL, son DATETIME NULL,
+                UNIQUE KEY (ozet), KEY (kullanici_id), FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE, FOREIGN KEY (kanal_id) REFERENCES kanallar(id) ON DELETE CASCADE)$son");
+            db()->exec("CREATE TABLE IF NOT EXISTS api_kayit (id INT AUTO_INCREMENT PRIMARY KEY, kullanici_id INT NOT NULL, anahtar_id INT NOT NULL, video_id INT NULL, islem VARCHAR(20) NOT NULL, zaman DATETIME NOT NULL,
+                KEY (kullanici_id, zaman), KEY (anahtar_id, islem, zaman), FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE, FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE)$son");
+            db()->exec("CREATE TABLE IF NOT EXISTS uzak_al (video_id INT PRIMARY KEY, link TEXT NOT NULL, hata VARCHAR(250) NOT NULL DEFAULT '', zaman DATETIME NOT NULL, FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE)$son");
+            sistem_yaz('sema', '13');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");

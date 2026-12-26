@@ -107,6 +107,7 @@ function giris_yap(array $k): void
 /** Giriş yapan kullanıcı. Kapatılan ya da şifresi değişen hesabın oturumu düşer. */
 function ben(): ?array
 {
+    if (isset($GLOBALS['API_BEN'])) return $GLOBALS['API_BEN']; // Claude bağlantısı: anahtarın sahibi
     if (!isset($_SESSION['kid'])) return null;
     static $k = false;
     if ($k === false) {

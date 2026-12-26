@@ -219,6 +219,37 @@ function gelen_dosya(): string
     if (!is_array($d) || ($d['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($d['tmp_name'])) throw new Hata('Dosya sunucuya eksik ulaştı.', 503);
     return $d['tmp_name'];
 }
+function kapak_koy(array $v, string $dosya): string
+{
+    $ad = bin2hex(random_bytes(16)) . '.jpg';
+    if (!copy($dosya, depo('kapak/' . $ad))) throw new Hata('Kapak kaydedilemedi, sunucuda yer kalmamış olabilir.');
+    sorgu('UPDATE videolar SET kapak=? WHERE id=?', [$ad, $v['id']]);
+    if ($v['kapak'] && is_file(depo('kapak/' . $v['kapak']))) unlink(depo('kapak/' . $v['kapak']));
+    return $ad;
+}
+/** Dışarıdan gelen görseli denetler, en çok 1280 piksel genişliğinde JPEG yapar. */
+function kapak_isle(array $v, string $dosya): void
+{
+    $b = filesize($dosya) <= 15728640 ? @getimagesize($dosya) : false;
+    if (!$b || !in_array($b[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || $b[0] < 100 || $b[1] < 100) throw new Hata('Kapak görseli okunamadı. JPG, PNG ya da WEBP olmalı ve 15 MB sınırını aşmamalı.');
+    if ($b[0] * $b[1] > 26000000) throw new Hata('Kapak görseli çok büyük. 1280x720 hazırla.');
+    if (!function_exists('imagecreatefromstring')) {
+        if ($b[2] !== IMAGETYPE_JPEG || filesize($dosya) > 2000000) throw new Hata('Kapağı 1280x720 JPG olarak ve 2 MB altında gönder.');
+        kapak_koy($v, $dosya);
+        return;
+    }
+    $g = @imagecreatefromstring((string)file_get_contents($dosya)) ?: throw new Hata('Kapak görseli okunamadı.');
+    $en = min(1280, $b[0]);
+    $boy = max(1, (int)round($b[1] * $en / $b[0]));
+    $y = imagecreatetruecolor($en, $boy);
+    imagefill($y, 0, 0, imagecolorallocate($y, 255, 255, 255));
+    imagecopyresampled($y, $g, 0, 0, 0, 0, $en, $boy, $b[0], $b[1]);
+    $f = tempnam(sys_get_temp_dir(), 'kap');
+    try {
+        for ($k = 90; $k >= 50; $k -= 10) { imagejpeg($y, $f, $k); clearstatcache(); if (filesize($f) <= 2000000) break; }
+        kapak_koy($v, $f);
+    } finally { @unlink($f); }
+}
 /** Tarayıcı görseli önceden 1280 piksele küçültüp JPEG yapar. */
 function i_kapak(): void
 {
@@ -227,20 +258,18 @@ function i_kapak(): void
     $g = gelen_dosya();
     $b = filesize($g) <= 3145728 ? @getimagesize($g) : false;
     if (!$b || $b[2] !== IMAGETYPE_JPEG || $b[0] > 4000 || $b[1] > 4000) throw new Hata('Kapak görseli okunamadı.');
-    $ad = bin2hex(random_bytes(16)) . '.jpg';
-    if (!move_uploaded_file($g, depo('kapak/' . $ad))) throw new Hata('Kapak kaydedilemedi, sunucuda yer kalmamış olabilir.');
-    sorgu('UPDATE videolar SET kapak=? WHERE id=?', [$ad, $v['id']]);
-    if ($v['kapak'] && is_file(depo('kapak/' . $v['kapak']))) unlink(depo('kapak/' . $v['kapak']));
+    $ad = kapak_koy($v, $g);
     json(['tamam' => true, 'url' => 'index.php?s=medya&t=kapak&id=' . $v['id'] . '&v=' . substr($ad, 0, 8)]);
 }
 
-/** Yüklemeyi başlatır ya da aynı dosya seçildiyse kaldığı yeri döner. */
 function i_yukle_basla(): void
 {
-    $v = videom((int)($_POST['id'] ?? 0));
-    $ad = basename(str_replace('\\', '/', metin('dosya_adi', 255, true, 'Dosya adı')));
-    $boyut = (int)($_POST['boyut'] ?? 0);
-    $iz = metin('iz', 64);
+    json(['tamam' => true] + yukle_basla(videom((int)($_POST['id'] ?? 0)), metin('dosya_adi', 255, true, 'Dosya adı'), (int)($_POST['boyut'] ?? 0), metin('iz', 64)));
+}
+/** Yüklemeyi başlatır ya da aynı dosya seçildiyse kaldığı yeri döner. */
+function yukle_basla(array $v, string $ad, int $boyut, string $iz): array
+{
+    $ad = mb_substr(basename(str_replace('\\', '/', $ad)), -255);
     if (!isset(UZANTILAR[strtolower(pathinfo($ad, PATHINFO_EXTENSION))])) throw new Hata('Bu dosya türü desteklenmiyor. MP4, MOV, MKV, WEBM ya da AVI seç.');
     if ($boyut < 1) throw new Hata('Dosya boş görünüyor.');
 
@@ -257,7 +286,8 @@ function i_yukle_basla(): void
         if (@file_put_contents($yol, '') === false) throw new Hata('Depo klasörüne yazılamıyor.');
         sorgu('UPDATE videolar SET yuk_ad=?, yuk_boyut=?, yuk_iz=? WHERE id=?', [$ad, $boyut, $iz, $v['id']]);
     }
-    json(['tamam' => true, 'konum' => $devam ? filesize($yol) : 0, 'parca' => parca_boyutu()]);
+    sorgu('DELETE FROM uzak_al WHERE video_id=?', [$v['id']]); // Yeni yükleme, linkten süren indirmenin yerine geçer
+    return ['konum' => $devam ? filesize($yol) : 0, 'parca' => parca_boyutu()];
 }
 
 /** Tek parça ekler. Konum sunucudakiyle tutmazsa doğru konumu döner. */
@@ -287,15 +317,18 @@ function i_yukle_parca(): void
     }
     $konum += $yazilan;
     if ($konum === $v['yuk_boyut']) {
-        // Diskte ne film adı ne de dosya türü görünür.
-        $ad = bin2hex(random_bytes(24)) . '.dat';
-        if (!rename($yol, depo('video/' . $ad))) throw new Hata('Dosya depoya taşınamadı.');
-        sorgu("UPDATE videolar SET dosya=?, dosya_adi=yuk_ad, boyut=yuk_boyut, sure=?, yuk_ad='', yuk_boyut=0, yuk_iz='' WHERE id=?",
-            [$ad, max(0, min(864000, (int)($_GET['sure'] ?? 0))) ?: null, $v['id']]);
-        if ($v['dosya'] && is_file(depo('video/' . $v['dosya']))) unlink(depo('video/' . $v['dosya']));
+        yukle_bitir($v, $yol, (int)($_GET['sure'] ?? 0));
         json(['tamam' => true, 'konum' => $konum, 'bitti' => true]);
     }
     json(['tamam' => true, 'konum' => $konum]);
+}
+function yukle_bitir(array $v, string $yol, int $sure = 0): void
+{
+    // Diskte ne film adı ne de dosya türü görünür.
+    $ad = bin2hex(random_bytes(24)) . '.dat';
+    if (!rename($yol, depo('video/' . $ad))) throw new Hata('Dosya depoya taşınamadı.');
+    sorgu("UPDATE videolar SET dosya=?, dosya_adi=yuk_ad, boyut=yuk_boyut, sure=?, yuk_ad='', yuk_boyut=0, yuk_iz='' WHERE id=?", [$ad, max(0, min(864000, $sure)) ?: null, $v['id']]);
+    if ($v['dosya'] && is_file(depo('video/' . $v['dosya']))) unlink(depo('video/' . $v['dosya']));
 }
 function i_yukle_iptal(): void
 {
