@@ -52,6 +52,11 @@ function i_rakip_fikir(): never
 function s_rakipler(): void
 {
     $l = sorgu('SELECT * FROM rakipler WHERE kullanici_id=? ORDER BY ad', [ben()['id']])->fetchAll();
+    if (!empty($GLOBALS['GIZLI'])) { // Kendi gizli kanalını rakiplere eklemişse adı buradan görünmesin
+        $kilitli = surpriz_kilitli() ?: [0];
+        $g = surpriz_ham(fn() => sorgu('SELECT yt_id FROM kanallar WHERE id IN (' . implode(',', $kilitli) . ')')->fetchAll(PDO::FETCH_COLUMN));
+        $l = array_values(array_filter($l, fn($r) => !in_array($r['yt_id'], $g, true)));
+    }
     $kanallar = sorgu('SELECT id, ad FROM kanallar WHERE kullanici_id=? ORDER BY ad', [ben()['id']])->fetchAll();
     $film = [];
     $orta = [];

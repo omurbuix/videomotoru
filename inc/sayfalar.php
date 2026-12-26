@@ -38,6 +38,7 @@ const IKONLAR = [
     'takvim' => '<rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',
     'liste' => '<rect x="3.500" y="4.500" width="17" height="6" rx="1.800"/><rect x="3.500" y="13.500" width="17" height="6" rx="1.800"/><path d="M7 7.500h.01M7 16.500h.01"/>',
     'oynat' => '<circle cx="12" cy="12" r="8.500"/><path d="M10.300 9l4.700 3-4.700 3z"/>',
+    'kilit' => '<rect x="4.500" y="10.500" width="15" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2"/>',
     'geri' => '<path d="M14.500 5L8 12l6.500 7"/>',
 ];
 function ikon(string $ad): string { return '<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true">' . IKONLAR[$ad] . '</svg>'; }
@@ -87,7 +88,7 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
 <?php if (($_GET['s'] ?? '') === 'dogrulama'): ?><script src="<?= $s('qrcode.js') ?>" defer></script>
 <?php endif ?><script src="<?= $s('uygulama.js') ?>" defer></script>
 </head>
-<body class="<?= $k ? 'icerde' : 'disarda' ?>" <?= $bayat ? 'data-bayat' : '' ?>>
+<body class="<?= $k ? 'icerde' : 'disarda' ?>" <?= $bayat ? 'data-bayat' : '' ?><?= $k && !empty($GLOBALS['SURPRIZ_ACIK']) ? ' data-surpriz' : '' ?>>
 <?php if ($k):
         $menu = function (string $url, string $ad, string $ikon, string $isaret, int $say = 0) use ($m) {
             echo '<a data-m="' . h($isaret) . '"' . (preg_match('/^k\d+$/', $isaret) ? ' title="' . h($ad) . '"' : '') . ' href="' . h($url) . '" data-ipucu="' . h($ad) . '" aria-label="' . h($ad) . '" ' . $m($isaret) . '>' . $ikon . '<span>' . ($ad === 'Genel bakış' ? 'Genel<span class="genis"> bakış</span>' : h($ad)) . '</span>' . ($say ? '<em>' . ($say > 99 ? '99+' : $say) . '</em>' : '') . '</a>';
@@ -108,7 +109,7 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
     if ($k['yonetici']) $menu('index.php?s=kanallar', 'Tüm kanallar', ikon('liste'), 'tum');
     if ($k['yonetici']) $menu('index.php?s=kullanicilar', 'Yönetim', ikon('kisiler'), 'kullanicilar');
     $menu('index.php?s=hesap', 'Hesabım', ikon('kisi'), 'hesap'); ?><button type="button" class="daha" data-ac="d-daha"><?= ikon('menu') ?><span>Daha</span></button></nav>
-  <nav class="yan-kanallar" aria-label="Kanallarım"><p>Kanallarım</p><?php foreach (array_slice($kanallar, 0, 7) as $c) $menu('index.php?s=kanal&id=' . $c['id'], $c['ad'], avatar($c), 'k' . $c['id']); $menu('index.php?s=kanal-ekle', 'Kanal ekle', ikon('arti'), 'kanal-ekle') ?></nav>
+  <nav class="yan-kanallar" aria-label="Kanallarım"><p>Kanallarım</p><?php foreach (array_slice($kanallar, 0, 7) as $c) $menu('index.php?s=kanal&id=' . $c['id'], $c['ad'], avatar($c), 'k' . $c['id']); foreach (surpriz_kilitli() as $g) $menu('index.php?s=surpriz&id=' . $g, SURPRIZ, surpriz_resim(), 'g' . $g); $menu('index.php?s=kanal-ekle', 'Kanal ekle', ikon('arti'), 'kanal-ekle') ?></nav>
   <form method="post"><?= csrf() ?><button name="islem" value="cikis" data-ipucu="Çıkış yap" aria-label="Çıkış yap"><?= ikon('cikis') ?><span>Çıkış yap</span></button></form>
 </aside>
 <div class="govde">
@@ -135,7 +136,7 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
   <div class="dugmeler"><button type="button" data-kapat>Vazgeç</button><a class="dugme<?= $kanallar ? '' : ' ana' ?>" href="index.php?s=kanal-ekle"><?= ikon('arti') ?><?= $kanallar ? 'Yeni kanal ekle' : 'Kanal ekle' ?></a></div>
 </dialog>
 <?php endif ?>
-<main>
+<main><?php if ($k) surpriz_serit() ?>
 <?php foreach (['mesaj' => 'status', 'hata' => 'alert'] as $t => $rol) {
         if (!empty($_SESSION[$t])) echo "<p class=\"bildirim b-$t\" role=\"$rol\">" . h($_SESSION[$t]) . '</p>';
         unset($_SESSION[$t]);
@@ -539,7 +540,7 @@ function s_kanal(array $c): void
   <p class="soluk"><?php if ($c['yt_zaman']): ?>Sayılar <?= date('d.m.Y H:i', strtotime($c['yt_zaman'])) ?> itibarıyla. YouTube abone sayısını yuvarlayarak verir.<?php endif ?></p>
   <?php if ($benim): ?><form method="post" data-onay="“<?= h($c['ad']) ?>” kanalı ve içindeki <?= count($l) ?> film bu panelden kalıcı olarak silinecek. YouTube'daki kanalın etkilenmez." data-onay-dugme="Kanalı sil">
     <?= csrf() ?><input type="hidden" name="islem" value="kanal_sil"><input type="hidden" name="id" value="<?= $c['id'] ?>"><button class="sil">Kanalı sil</button>
-  </form><?php endif ?>
+  </form><?php surpriz_dugme($c); endif ?>
 </footer>
 <?php if ($benim) { kanal_dialog($c); otomasyon_dialoglari($c); if ($c['yt_yetki'] !== '') oto_dialog($c); }
     alt();

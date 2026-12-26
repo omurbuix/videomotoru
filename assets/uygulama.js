@@ -629,7 +629,7 @@ if (document.body.classList.contains('icerde')) {
   const satir = (v, i) => {
     if (!i.li) {
       i.li = el('li');
-      const a = el('a'); a.href = 'index.php?s=video&id=' + v.id;
+      const a = el('a'); a.href = v.url;
       const u = el('span', 'akis-ad'); u.append(el('b'), el('small'));
       a.append(u, el('strong'));
       const x = el('button', 'simge akis-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Kapat');
@@ -676,7 +676,9 @@ if (document.body.classList.contains('icerde')) {
       const sor = [...isler].filter(([, i]) => !i.bitti).map(([id]) => id).join(',');
       const c = await fetch('index.php?s=akis' + (sor ? '&sor=' + sor : ''));
       if (c.status === 403) return; // Oturum kapanmış
-      const j = await c.json(), simdi = Date.now(), gelenler = new Set();
+      const j = await c.json();
+      if ('surpriz' in document.body.dataset && !j.acik) { location.href = 'index.php'; return; } // Süre doldu, açık kalan sayfa da kapanır
+      const simdi = Date.now(), gelenler = new Set();
       for (const v of j.isler || []) {
         gelenler.add(v.id);
         if (suren(v.hal)) { if (gizli.delete(v.id)) kaydet(); } else if (gizli.has(v.id)) continue;

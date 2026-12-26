@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-foreach (['cekirdek', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'rakip', 'ekip', 'seri', 'gelir', 'yorum', 'analiz', 'gorsel', 'gizlilik', 'baslangic', 'kur', 'uye', 'api', 'claude', 'merkez', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'rakip', 'ekip', 'seri', 'gelir', 'yorum', 'analiz', 'gorsel', 'gizlilik', 'baslangic', 'kur', 'uye', 'api', 'claude', 'merkez', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -13,6 +13,7 @@ if (($_GET['s'] ?? '') !== 'medya') ob_start(); // YarÄ±da kalan sayfa yerine dÃ
 try {
     semayi_guncelle();
     oturum_ac();
+    surpriz_kur();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $ad = $_GET['islem'] ?? $_POST['islem'] ?? '';
         islem_calistir(is_string($ad) ? $ad : '');
@@ -42,6 +43,7 @@ try {
         'pano' => s_pano(),
         'canli' => s_canli(),
         'akis' => s_akis(),
+        'surpriz' => s_surpriz(),
         'rakipler' => s_rakipler(),
         'ekip' => s_ekip(),
         'uye' => ben()['yonetici'] ? s_uye() : s_kanallar(),

@@ -3,7 +3,7 @@
 // baglan.php/<kanal anahtarı>: sohbete yapıştırılan kanal linki. Açılınca kılavuz verir, ?arac= ile çalışır.
 // baglan.php/ortak: Claude hesabına bir kere eklenen, anahtarsız ortak bağlayıcı.
 declare(strict_types=1);
-foreach (['cekirdek', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'rakip', 'ekip', 'seri', 'gelir', 'yorum', 'analiz', 'islemler', 'api'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'rakip', 'ekip', 'seri', 'gelir', 'yorum', 'analiz', 'islemler', 'api'] as $d) require __DIR__ . "/inc/$d.php";
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow');

@@ -35,7 +35,7 @@ function db(): PDO
     }
     return $db;
 }
-function sorgu(string $sql, array $p = []): PDOStatement { $s = db()->prepare($sql); $s->execute($p); return $s; }
+function sorgu(string $sql, array $p = []): PDOStatement { if (!empty($GLOBALS['GIZLI'])) $sql = surpriz_sql($sql); $s = db()->prepare($sql); $s->execute($p); return $s; }
 function satir(string $sql, array $p = []): ?array { return sorgu($sql, $p)->fetch() ?: null; }
 function deger(string $sql, array $p = []): mixed { return sorgu($sql, $p)->fetchColumn(); }
 
@@ -156,7 +156,7 @@ function metin(string $k, int $max, bool $zorunlu = false, string $ad = ''): str
 function kullanim(int $kid): int
 {
     // Yarım kalan yüklemeler tam boyutlarıyla sayılır, kota böylece aşılamaz.
-    return (int)deger('SELECT COALESCE(SUM(v.boyut + v.yuk_boyut),0) FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.kullanici_id=?', [$kid]);
+    return surpriz_ham(fn() => (int)deger('SELECT COALESCE(SUM(v.boyut + v.yuk_boyut),0) FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.kullanici_id=?', [$kid]));
 }
 function video_dosyalarini_sil(array $v): void
 {

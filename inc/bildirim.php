@@ -111,7 +111,7 @@ function tg_mesaj(string $sohbet, string $m): void
     $k = satir('SELECT * FROM kullanicilar WHERE tg_id=? AND aktif=1 LIMIT 1', [$sohbet]);
     if (!$k) { tg_yaz($sohbet, 'Bağlanmak için panelde Hesabım sayfasındaki anahtarı buraya yaz.'); return; }
     if (preg_match('/^\/?durum\b/iu', $m)) {
-        $l = sorgu('SELECT * FROM kanallar WHERE kullanici_id=? ORDER BY izlenme DESC LIMIT 20', [$k['id']])->fetchAll();
+        $l = sorgu('SELECT * FROM kanallar WHERE kullanici_id=? AND gizli=0 ORDER BY izlenme DESC LIMIT 20', [$k['id']])->fetchAll();
         tg_yaz($sohbet, $l ? implode("\n\n", array_map(fn($c) => "{$c['ad']}\n" . sayi($c['izlenme']) . ' izlenme, ' . sayi($c['abone']) . ' abone' . ($c['pk_acik'] || $c['abone'] === null ? '' : "\n" . kazanc($c)['yazi']), $l)) : 'Henüz kanalın yok.');
         return;
     }
@@ -137,6 +137,7 @@ function bildirim_yolla(int $adet = 10): void
     $l = sorgu("SELECT b.*, k.eposta, k.tg_id, k.bildirim_posta, k.bildirim_tg FROM bildirimler b JOIN kullanicilar k ON k.id=b.kullanici_id
         WHERE k.aktif=1 AND b.deneme<4 AND (b.posta=0 OR b.tg=0) AND b.zaman > ? ORDER BY b.id LIMIT " . $adet, [date('Y-m-d H:i:s', time() - 172800)])->fetchAll();
     foreach ($l as $b) {
+        $b = surpriz_ort($b, (int)$b['kullanici_id'], true);
         $link = site_adresi() !== '' ? site_adresi() . $b['url'] : '';
         $hata = false;
         // Kapalı ya da kurulmamış yollar "gitti" sayılır, sonradan açılınca eski bildirimler yağmaz.
@@ -173,7 +174,7 @@ function haftalik_ozet(): void
     if (date('N') !== '1' || (int)date('G') < 9) return;
     foreach (sorgu('SELECT id FROM kullanicilar WHERE aktif=1')->fetchAll(PDO::FETCH_COLUMN) as $kid) {
         $s = [];
-        foreach (sorgu('SELECT * FROM kanallar WHERE kullanici_id=? AND izlenme IS NOT NULL ORDER BY izlenme DESC', [$kid])->fetchAll() as $c) {
+        foreach (sorgu('SELECT * FROM kanallar WHERE kullanici_id=? AND gizli=0 AND izlenme IS NOT NULL ORDER BY izlenme DESC', [$kid])->fetchAll() as $c) {
             $e = satir('SELECT izlenme, abone FROM kanal_gun WHERE kanal_id=? AND gun <= CURDATE() - INTERVAL 7 DAY ORDER BY gun DESC LIMIT 1', [$c['id']]);
             if (!$e) continue;
             $s[] = "{$c['ad']}: +" . sayi(max(0, $c['izlenme'] - $e['izlenme'])) . ' izlenme, ' . sprintf('%+d', $c['abone'] - $e['abone']) . ' abone' . ($c['pk_acik'] || $c['abone'] === null ? '' : '. ' . kazanc($c)['yazi']);
@@ -191,6 +192,7 @@ function s_bildirimler(): void
 {
     $l = sorgu('SELECT * FROM bildirimler WHERE kullanici_id=? ORDER BY id DESC LIMIT 100', [ben()['id']])->fetchAll();
     sorgu('UPDATE bildirimler SET okundu=1 WHERE kullanici_id=? AND okundu=0', [ben()['id']]);
+    $l = array_map(fn($b) => surpriz_ort($b, (int)ben()['id']), $l);
     ust('Bildirimler', 'bildirimler'); ?>
 <div class="baslik"><h1>Bildirimler</h1><a class="dugme" href="index.php?s=hesap#bildirim">Nereye gelsin?</a></div>
 <?php if (!$l): ?><div class="panel bos"><?= ikon('zil') ?><h2>Henüz bildirim yok</h2><p class="soluk">Para kazanma adımları, haftalık özet ve YouTube gönderimleri burada görünür.</p></div>

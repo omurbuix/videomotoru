@@ -105,7 +105,7 @@ function merkez(array $kanallar, array $videolar, array $bekleyen, array $oneri)
   <?php if ($bas): ?><p class="mz-alt"><small><?= $sirada ? 'Sıradaki film' : 'Son yayınlanan film' ?></small><b><?= h($bas['baslik']) ?></b><?php if ($an > time()): ?><span data-geri="<?= $an ?>"><?= date('d.m.Y H:i', $an) ?></span><?php elseif ($bas['yayin_tarihi']): ?><span><?= date('d.m.Y', strtotime($bas['yayin_tarihi'])) ?></span><?php endif ?></p><?php endif ?></div>
 <div class="mz-yan">
   <section class="panel mz-kanal"><div class="panel-ust"><div class="pb"><span class="ib r-mavi"><?= ikon('oynat') ?></span><h2>Kanallar</h2></div><a class="soluk" href="index.php?s=kanal-ekle">Kanal ekle</a></div>
-    <ul><?php foreach (array_slice($kanallar, 0, 4) as $i => $k): $kg = array_sum(array_column(array_slice(gunluk([$k]), -7), 1)); ?><li class="r-<?= ['yesil', 'mor', 'mavi', 'sari'][$i] ?>"><a href="index.php?s=kanal&id=<?= $k['id'] ?>"><?= avatar($k) ?><span><b><?= h($k['ad']) ?></b><small><?= kisa($k['abone']) ?> abone</small></span><span class="s"><b><?= kisa($k['izlenme']) ?></b><?php if ($kg): ?><small class="iyi">+<?= kisa($kg) ?></small><?php endif ?></span></a></li><?php endforeach ?></ul></section>
+    <ul><?php foreach (array_slice($kanallar, 0, 4) as $i => $k): $kg = array_sum(array_column(array_slice(gunluk([$k]), -7), 1)); ?><li class="r-<?= ['yesil', 'mor', 'mavi', 'sari'][$i] ?>"><a href="index.php?s=kanal&id=<?= $k['id'] ?>"><?= avatar($k) ?><span><b><?= h($k['ad']) ?></b><small><?= kisa($k['abone']) ?> abone</small></span><span class="s"><b><?= kisa($k['izlenme']) ?></b><?php if ($kg): ?><small class="iyi">+<?= kisa($kg) ?></small><?php endif ?></span></a></li><?php endforeach ?><?php foreach (surpriz_kilitli() as $g): ?><li><a href="index.php?s=surpriz&id=<?= $g ?>"><?= surpriz_resim() ?><span><b><?= SURPRIZ ?></b><small>Kilitli</small></span></a></li><?php endforeach ?></ul></section>
   <section class="panel mz-dikkat"><div class="panel-ust"><div class="pb"><span class="ib r-pembe"><?= ikon('zil') ?></span><h2>Dikkat isteyenler</h2></div><?php if ($dikkat): ?><span class="sayac"><?= count($dikkat) ?></span><?php endif ?></div>
     <?php if (!$dikkat): ?><p class="soluk ic">Her şey yolunda, bekleyen işin yok.</p><?php else: ?><ul><?php foreach (array_slice($dikkat, 0, 5) as [$o, $ad, $metin, $ik, $u]): ?><li><a href="<?= h($u) ?>"><span class="ib r-<?= $onem[$o][1] ?>"><?= ikon($ik) ?></span><span><b><?= h($ad) ?></b><small><?= h($metin) ?></small></span><em class="r-<?= $onem[$o][1] ?>"><?= $onem[$o][0] ?></em></a></li><?php endforeach ?></ul><?php endif ?></section>
 </div></section>
@@ -135,7 +135,7 @@ function canli_liste(int $adet = 8): string
 {
     $l = [];
     $kid = ben()['id'];
-    foreach (sorgu('SELECT baslik, metin, url, zaman FROM bildirimler WHERE kullanici_id=? ORDER BY id DESC LIMIT 10', [$kid]) as $b) $l[] = [$b['zaman'], 'Bildirim', 'zil', 'sari', $b['baslik'], strtok($b['metin'], "\n"), $b['url']];
+    foreach (sorgu('SELECT baslik, metin, url, zaman FROM bildirimler WHERE kullanici_id=? ORDER BY id DESC LIMIT 10', [$kid]) as $b) { $b = surpriz_ort($b, (int)$kid); $l[] = [$b['zaman'], 'Bildirim', 'zil', 'sari', $b['baslik'], strtok($b['metin'], "\n"), $b['url']]; }
     foreach (sorgu("SELECT y.yazar, y.metin, y.zaman, k.ad FROM yorumlar y JOIN kanallar k ON k.id=y.kanal_id WHERE k.kullanici_id=? AND y.gizli=0 AND y.tur<>'spam' ORDER BY y.zaman DESC LIMIT 10", [$kid]) as $y) $l[] = [$y['zaman'], 'Yorum', 'yorum', 'mavi', $y['yazar'], $y['metin'], 'index.php?s=yorumlar'];
     foreach (sorgu('SELECT r.islem, r.zaman, r.video_id, v.baslik FROM api_kayit r LEFT JOIN videolar v ON v.id=r.video_id WHERE r.kullanici_id=? ORDER BY r.id DESC LIMIT 10', [$kid]) as $r) $l[] = [$r['zaman'], 'Claude', 'yildiz', 'turuncu', API_ISLER[$r['islem']] ?? $r['islem'], (string)$r['baslik'], $r['video_id'] ? 'index.php?s=video&id=' . $r['video_id'] : 'index.php?s=claude'];
     foreach (sorgu("SELECT v.id, v.baslik, v.yayin_an FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.kullanici_id=? AND v.durum='yayinda' AND v.yayin_an IS NOT NULL AND v.yayin_an <= ? ORDER BY v.yayin_an DESC LIMIT 6", [$kid, date('Y-m-d H:i:s')]) as $v) $l[] = [$v['yayin_an'], 'Yayın', 'roket', 'yesil', $v['baslik'], 'YouTube\'da yayında', 'index.php?s=video&id=' . $v['id']];
@@ -157,14 +157,17 @@ function canli_karti(): void
 function akis_liste(array $sor): array
 {
     $kid = ben()['id'];
-    $l = sorgu("SELECT v.id, v.baslik, v.dosya, v.link, v.yuk_boyut, v.yuk_iz, v.oto_hata, k.ad kanal, g.oturum, g.konum, g.toplam, TIMESTAMPDIFF(SECOND, g.zaman, NOW()) g_yas, u.hata u_hata, u.zaman u_zaman
+    $kilitli = surpriz_kilitli();
+    $l = surpriz_ham(fn() => sorgu("SELECT v.id, v.kanal_id, v.baslik, v.dosya, v.link, v.yuk_boyut, v.yuk_iz, v.oto_hata, k.ad kanal, g.oturum, g.konum, g.toplam, TIMESTAMPDIFF(SECOND, g.zaman, NOW()) g_yas, u.hata u_hata, u.zaman u_zaman
         FROM videolar v JOIN kanallar k ON k.id=v.kanal_id LEFT JOIN yt_gonderim g ON g.video_id=v.id AND g.oturum<>'' LEFT JOIN uzak_al u ON u.video_id=v.id
         WHERE (k.kullanici_id=? OR k.id IN (SELECT kanal_id FROM ekip WHERE kullanici_id=? AND yetki IN ('yukle','hepsi')))
-        AND (v.yuk_boyut>0 OR g.video_id IS NOT NULL" . ($sor ? ' OR v.id IN (' . implode(',', array_map('intval', $sor)) . ')' : '') . ') ORDER BY v.id DESC LIMIT 60', [$kid, $kid])->fetchAll();
+        AND (v.yuk_boyut>0 OR g.video_id IS NOT NULL" . ($sor ? ' OR v.id IN (' . implode(',', array_map('intval', $sor)) . ')' : '') . ') ORDER BY v.id DESC LIMIT 60', [$kid, $kid])->fetchAll());
     clearstatcache();
     $o = [];
     foreach ($l as $v) {
-        $s = ['id' => (int)$v['id'], 'ad' => $v['baslik'], 'kanal' => $v['kanal'], 'claude' => $v['yuk_iz'] === 'api' || str_starts_with($v['yuk_iz'], 'link')];
+        $ortulu = in_array((int)$v['kanal_id'], $kilitli, true);
+        if (!$ortulu && in_array((int)$v['kanal_id'], $GLOBALS['GIZLI'] ?? [], true)) continue; // Başkasının gizli kanalı
+        $s = ['id' => (int)$v['id'], 'ad' => $ortulu ? 'Gizli film' : $v['baslik'], 'kanal' => $ortulu ? SURPRIZ : $v['kanal'], 'url' => $ortulu ? 'index.php?s=surpriz&id=' . $v['kanal_id'] : 'index.php?s=video&id=' . $v['id'], 'claude' => $v['yuk_iz'] === 'api' || str_starts_with($v['yuk_iz'], 'link')];
         $f = depo('yarim/' . $v['id'] . '.part');
         if ($v['yuk_boyut'] > 0 && is_file($f)) {
             $yas = time() - filemtime($f);
@@ -179,6 +182,7 @@ function akis_liste(array $sor): array
             $s += $v['link'] !== '' ? ['hal' => 'gitti'] : ($v['oto_hata'] !== '' ? ['hal' => 'hata', 'not' => $v['oto_hata']] : ['hal' => $v['dosya'] !== '' ? 'geldi' : 'iptal']);
             $yas = 0;
         } else continue;
+        if ($ortulu) unset($s['not']);
         // Uzun süredir kıpırdamayan yarım yüklemeler kutuyu işgal etmesin; film sayfasında zaten yazıyor.
         if ($yas < 1800 || in_array((int)$v['id'], $sor, true)) $o[] = $s;
     }
@@ -188,7 +192,7 @@ function s_akis(): never
 {
     session_write_close();
     $sor = is_string($_GET['sor'] ?? null) ? array_slice(array_filter(array_map('intval', explode(',', $_GET['sor']))), 0, 12) : [];
-    json(['tamam' => true, 'isler' => akis_liste(array_values($sor))]);
+    json(['tamam' => true, 'acik' => !empty($GLOBALS['SURPRIZ_ACIK']), 'isler' => akis_liste(array_values($sor))]);
 }
 
 /* ---------- Film panosu ---------- */
