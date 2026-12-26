@@ -74,12 +74,14 @@ function yt_guncelle(array $kanallar): void
         foreach (sorgu("SELECT id, link FROM videolar WHERE link<>'' AND kanal_id IN ($yer)", $idler) as $v) $vid[yt_video_id($v['link'])][] = $v['id'];
         unset($vid['']);
         foreach (array_chunk($vid, 50, true) as $grup) {
-            $gelen = array_column(yt_istek('videos', ['part' => 'statistics,contentDetails', 'id' => implode(',', array_keys($grup)), 'maxResults' => 50]), null, 'id');
+            $gelen = array_column(yt_istek('videos', ['part' => 'snippet,statistics,contentDetails', 'id' => implode(',', array_keys($grup)), 'maxResults' => 50]), null, 'id');
             foreach ($grup as $ytid => $vidler) {
                 $s = $gelen[$ytid]['statistics'] ?? [];
+                $an = $gelen[$ytid]['snippet']['publishedAt'] ?? null;
+                $an = $an ? date('Y-m-d H:i:s', strtotime($an)) : null;
                 $sure = yt_sure($gelen[$ytid]['contentDetails']['duration'] ?? '');
                 foreach ($vidler as $i) {
-                    sorgu('UPDATE videolar SET izlenme=?, begeni=?, yorum=?, sure=COALESCE(sure,?) WHERE id=?', [$s['viewCount'] ?? null, $s['likeCount'] ?? null, $s['commentCount'] ?? null, $sure, $i]);
+                    sorgu('UPDATE videolar SET izlenme=?, begeni=?, yorum=?, sure=COALESCE(sure,?), yayin_an=COALESCE(?,yayin_an) WHERE id=?', [$s['viewCount'] ?? null, $s['likeCount'] ?? null, $s['commentCount'] ?? null, $sure, $an, $i]);
                     if (isset($s['viewCount'])) sorgu('REPLACE INTO video_gun (video_id,gun,izlenme) VALUES (?,CURDATE(),?)', [$i, $s['viewCount']]);
                 }
             }

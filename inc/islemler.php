@@ -191,8 +191,12 @@ function i_video_kaydet(): void
         sorgu('INSERT INTO videolar (kanal_id,sira,baslik,aciklama,etiketler,link,durum,yayin_tarihi,notlar) VALUES (?,?,?,?,?,?,?,?,?)', $v);
         $id = (int)db()->lastInsertId();
     }
+    $seri = (int)($_POST['seri_id'] ?? 0);
+    $seri = $seri && deger('SELECT 1 FROM seriler WHERE id=? AND kanal_id=?', [$seri, $kanal['id']]) ? $seri : null;
+    $bolum = (int)($_POST['bolum'] ?? 0);
+    if (isset($_POST['seri_id']) || ($eski && $eski['kanal_id'] !== $kanal['id'])) seri_ata(satir('SELECT * FROM videolar WHERE id=?', [$id]), $seri, $seri ? ($bolum > 0 && $bolum < 10000 ? $bolum : sonraki_bolum($seri)) : null);
     if ($link !== ($eski['link'] ?? '')) {
-        sorgu('UPDATE videolar SET izlenme=NULL, begeni=NULL, yorum=NULL, dk=NULL, ort_sure=NULL, ort_yuzde=NULL WHERE id=?', [$id]);
+        sorgu('UPDATE videolar SET izlenme=NULL, begeni=NULL, yorum=NULL, yayin_an=NULL, ilk_hafta=NULL, gelir_usd=NULL, gelir_tl=NULL, seri_oge=\'\', dk=NULL, ort_sure=NULL, ort_yuzde=NULL WHERE id=?', [$id]);
         sorgu('UPDATE kanallar SET yt_zaman=NULL WHERE id=?', [$kanal['id']]);
     }
     json(['tamam' => true, 'id' => $id, 'sira' => $sira]);

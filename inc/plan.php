@@ -131,6 +131,7 @@ function s_takvim(): void
 <?php endfor ?></ol><?php if (!$gunler): ?><p class="soluk ic t-yok">Bu ay takvimde film yok.</p><?php endif ?></section>
 <?php if ($bos): ?><section class="panel t-kenar" data-gun-birak=""><div class="panel-ust"><div><h2>Tarihi olmayanlar <span class="sayac"><?= count($bos) ?></span></h2><p class="soluk fare">Tutup bir güne sürükle</p></div></div><div class="t-liste"><?php foreach ($bos as $v) echo takvim_filmi($v) ?></div></section><?php endif ?>
 </div>
+<?php if ($kanallar): ?><div class="dortlu"><?php foreach ($kanallar as $k) saat_karti($k) ?></div><?php endif ?>
 <?php if ($bos): ?><dialog id="d-sirala"><form method="post" class="form"><?= csrf() ?><div><h2>Filmleri günlere diz</h2><p class="soluk">Tarihi olmayan filmler, film numarasına göre sırayla yerleşir.</p></div>
   <label>Kanal<select name="kanal"><?php foreach (array_count_values(array_column($bos, 'kanal_id')) as $kid => $n): $ad = array_column($kanallar, 'ad', 'id')[$kid]; ?><option value="<?= $kid ?>"><?= h($ad) ?>, <?= $n ?> film</option><?php endforeach ?></select></label>
   <div class="ikili"><label>İlk film ne zaman?<input type="date" name="baslangic" value="<?= date('Y-m-d', strtotime('+1 day')) ?>" min="<?= date('Y-m-d') ?>" required></label>

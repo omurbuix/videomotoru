@@ -62,9 +62,17 @@ tazele?.addEventListener('click', async () => {
 });
 if ('bayat' in document.body.dataset) {
   // Sayfa beklemez; sayılar gelince, kullanıcı bir pencerede yazmıyorsa yenilenir.
+  const acilis = performance.now();
+  let ayriliyor = false;
+  addEventListener('beforeunload', () => { ayriliyor = true; });
   gonder('istatistik', alanlar({})).then(async j => {
     await kapaklariAl(j);
-    if (!j.adet || $('dialog[open]')) return;
+    if (!j.adet || ayriliyor) return;
+    // Kullanıcı okumaya başladıysa sayfa altından çekilmez, yenilemeyi kendisi seçer.
+    if ($('dialog[open]') || scrollY > 60 || performance.now() - acilis > 4000) {
+      document.body.append(Object.assign(document.createElement('button'), { className: 'ana yeni-sayi', textContent: 'Yeni sayılar geldi, göster', onclick: () => location.reload() }));
+      return;
+    }
     try { if ($('.b-mesaj')) sessionStorage.setItem('mesaj', $('.b-mesaj').textContent); } catch { /* mesaj bir kez görünmüş olur */ }
     location.reload();
   }).catch(() => {});

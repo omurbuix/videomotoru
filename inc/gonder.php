@@ -2,7 +2,7 @@
 // Filmi kanal sahibinin izniyle panelden doğrudan YouTube'a gönderir.
 declare(strict_types=1);
 
-const YT_IZINLER = ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly', 'https://www.googleapis.com/auth/yt-analytics.readonly'];
+const YT_IZINLER = ['https://www.googleapis.com/auth/youtube', 'https://www.googleapis.com/auth/youtube.readonly', 'https://www.googleapis.com/auth/yt-analytics.readonly', 'https://www.googleapis.com/auth/yt-analytics-monetary.readonly'];
 const YT_PARCA = 33554432; // 32 MB, 256 KB'ın katı olmak zorunda
 const YT_KATEGORILER = ['1' => 'Film ve animasyon', '24' => 'Eğlence', '27' => 'Eğitim', '10' => 'Müzik', '22' => 'İnsanlar ve bloglar', '20' => 'Oyun', '26' => 'Nasıl yapılır'];
 
@@ -102,7 +102,7 @@ function s_yt_donus(): never
     if ($d !== 200 || !$gelen) { yt_izni_birak($yenile); $olmadi($d === 200 ? 'Seçtiğin Google hesabında YouTube kanalı yok.' : yt_gonder_hatasi($d, $c)); }
     // Yanlış kanala film gitmesin.
     if ($gelen['id'] !== $k['yt_id']) { yt_izni_birak($yenile); $olmadi('Google\'da "' . ($gelen['snippet']['title'] ?? '') . '" kanalını seçtin. Buradaki kanal "' . $k['ad'] . '". Tekrar bağla ve doğru kanalı seç.'); }
-    sorgu('UPDATE kanallar SET yt_yetki=?, yt_erisim=?, yt_erisim_son=?, yt_zaman=NULL, analiz_zaman=NULL WHERE id=?', [$yenile, sir_kapat($j['access_token']), time() + (int)($j['expires_in'] ?? 3600) - 120, $k['id']]);
+    sorgu('UPDATE kanallar SET yt_yetki=?, yt_erisim=?, yt_erisim_son=?, yt_kapsam=1, yt_zaman=NULL, analiz_zaman=NULL WHERE id=?', [$yenile, sir_kapat($j['access_token']), time() + (int)($j['expires_in'] ?? 3600) - 120, $k['id']]);
     git($don, $k['ad'] . ' bağlandı. İzlenme süreleri birazdan gelir, filmlerini de artık buradan YouTube\'a gönderebilirsin.');
 }
 function i_yt_ayir(): never
@@ -251,6 +251,7 @@ function yt_gonder_bitir(array $v, array $g, string $yt): array
         if ($d !== 200) $uyari = $d === 403 ? 'Video gitti ama kapak kabul edilmedi. Kanalın youtube.com/verify adresinden telefonla doğrulanması gerekiyor olabilir.' : 'Video gitti ama kapak gönderilemedi. Kapağı YouTube Studio\'dan ekle.';
         if ($uyari) sorgu('UPDATE yt_gonderim SET uyari=? WHERE video_id=?', [$uyari, $v['id']]);
     }
+    if (!empty($v['seri_id'])) serileri_esitle((int)$v['kanal_id']);
     $kid = (int)deger('SELECT kullanici_id FROM kanallar WHERE id=?', [$v['kanal_id']]);
     bildir($kid, 'gitti-' . $yt, '“' . $v['baslik'] . '” YouTube\'a gönderildi', ($g['gizlilik'] === 'zamanla' ? 'Yayın zamanı: ' . date('d.m.Y H:i', strtotime($g['yayin'])) . '. ' : '') . ($uyari ?: $link), 'index.php?s=video&id=' . $v['id']);
     bildirim_yolla(5);

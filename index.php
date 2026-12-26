@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-foreach (['cekirdek', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'seri', 'gelir', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -9,6 +9,7 @@ header('Referrer-Policy: strict-origin-when-cross-origin');
 header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://*.ggpht.com https://*.googleusercontent.com https://i.ytimg.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; form-action 'self' https://accounts.google.com; base-uri 'none'");
 
 $json = isset($_SERVER['HTTP_X_CSRF']);
+if (($_GET['s'] ?? '') !== 'medya') ob_start(); // Yarıda kalan sayfa yerine düzgün hata ekranı çıksın
 try {
     semayi_guncelle();
     oturum_ac();
@@ -39,6 +40,9 @@ try {
         'bildirimler' => s_bildirimler(),
         'takvim' => s_takvim(),
         'toplu' => s_toplu(),
+        'seriler' => s_seriler(),
+        'seri' => s_seri(),
+        'kazanc' => s_kazanc(),
         'kanal' => s_kanal(kanal_oku((int)($_GET['id'] ?? 0))),
         'kanallar' => ben()['yonetici'] ? s_tum_kanallar() : s_kanallar(),
         'video' => s_video(),
@@ -65,5 +69,6 @@ try {
     error_log((string)$e);
     if ($json) json(['tamam' => false, 'hata' => 'Sunucuda bir sorun oluştu.'], 500);
     http_response_code(500);
-    echo 'Sunucuda bir sorun oluştu. Ayrıntı sunucunun hata kaydında.';
+    while (ob_get_level() > 0) ob_end_clean();
+    echo '<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bir sorun oluştu</title><link rel="stylesheet" href="assets/stil.css"><body class="disarda"><main><div class="panel kapi"><h1>Bir sorun oluştu</h1><p class="soluk">Bu sayfa şu an açılamadı. Biraz sonra tekrar dene.</p><div class="form"><a class="dugme ana" href="index.php">Ana sayfaya dön</a></div></div></main></body></html>';
 }

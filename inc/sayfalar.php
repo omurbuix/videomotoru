@@ -27,6 +27,8 @@ const IKONLAR = [
     'roket' => '<path d="M5 15c-1 1-1.500 4-1.500 4s3-.5 4-1.500M9 15l-3-3c1.500-5 5.500-8.500 13-8.500C19 11 15.500 15 10.500 16.500zM13.500 9.500h.01"/>',
     'onay' => '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 12.300l2.400 2.400 4.700-5"/>',
     'ileri' => '<path d="M9.500 5L16 12l-6.500 7"/>',
+    'seri' => '<rect x="3.500" y="8.500" width="17" height="12" rx="2.200"/><path d="M6 5.500h12M8 2.700h8M10.500 12l4 2.500-4 2.500z"/>',
+    'para' => '<rect x="3" y="6" width="18" height="12" rx="2.200"/><circle cx="12" cy="12" r="2.700"/><path d="M6.300 9.300h.01M17.700 14.700h.01"/>',
     'zil' => '<path d="M6.500 10a5.500 5.500 0 0 1 11 0c0 4.500 2 6 2 6h-15s2-1.500 2-6z"/><path d="M10 19a2.200 2.200 0 0 0 4 0"/>',
     'takvim' => '<rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',
     'liste' => '<rect x="3.500" y="4.500" width="17" height="6" rx="1.800"/><rect x="3.500" y="13.500" width="17" height="6" rx="1.800"/><path d="M7 7.500h.01M7 16.500h.01"/>',
@@ -84,18 +86,20 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
 <body class="<?= $k ? 'icerde' : 'disarda' ?>" <?= $bayat ? 'data-bayat' : '' ?>>
 <?php if ($k):
         $menu = function (string $url, string $ad, string $ikon, string $isaret) use ($m) {
-            echo '<a href="' . h($url) . '" data-ipucu="' . h($ad) . '" aria-label="' . h($ad) . '" ' . $m($isaret) . '>' . $ikon . '<span>' . h(['Genel bakış' => 'Genel', 'Tüm kanallar' => 'Kanallar'][$ad] ?? $ad) . '</span></a>';
+            echo '<a data-m="' . h($isaret) . '" href="' . h($url) . '" data-ipucu="' . h($ad) . '" aria-label="' . h($ad) . '" ' . $m($isaret) . '>' . $ikon . '<span>' . ($ad === 'Genel bakış' ? 'Genel<span class="genis"> bakış</span>' : h($ad)) . '</span></a>';
         }; ?>
 <aside class="yan">
-  <a class="logo" href="index.php" aria-label="<?= h(ayar('site_adi')) ?>"><?= logo() ?></a>
+  <a class="logo" href="index.php" aria-label="<?= h(ayar('site_adi')) ?>"><?= logo() ?><b><?= h(ayar('site_adi')) ?></b></a>
   <nav aria-label="Ana menü"><?php
     $menu('index.php', 'Genel bakış', ikon('ev'), 'kanallar');
     $menu('index.php?s=takvim', 'Takvim', ikon('takvim'), 'takvim');
+    $menu('index.php?s=seriler', 'Seriler', ikon('seri'), 'seriler');
+    $menu('index.php?s=kazanc', 'Kazanç', ikon('para'), 'kazanc');
     if ($k['yonetici']) $menu('index.php?s=kanallar', 'Tüm kanallar', ikon('liste'), 'tum');
     if ($k['yonetici']) $menu('index.php?s=kullanicilar', 'Yönetim', ikon('kisiler'), 'kullanicilar');
     $menu('index.php?s=hesap', 'Hesabım', ikon('kisi'), 'hesap'); ?></nav>
-  <?php if ($kanallar): ?><nav class="yan-kanallar" aria-label="Kanallar"><?php foreach (array_slice($kanallar, 0, 7) as $c) $menu('index.php?s=kanal&id=' . $c['id'], $c['ad'], avatar($c), 'k' . $c['id']) ?></nav><?php endif ?>
-  <form method="post"><?= csrf() ?><button name="islem" value="cikis" data-ipucu="Çıkış yap" aria-label="Çıkış yap"><?= ikon('cikis') ?></button></form>
+  <?php if ($kanallar): ?><nav class="yan-kanallar" aria-label="Kanallarım"><p>Kanallarım</p><?php foreach (array_slice($kanallar, 0, 7) as $c) $menu('index.php?s=kanal&id=' . $c['id'], $c['ad'], avatar($c), 'k' . $c['id']) ?></nav><?php endif ?>
+  <form method="post"><?= csrf() ?><button name="islem" value="cikis" data-ipucu="Çıkış yap" aria-label="Çıkış yap"><?= ikon('cikis') ?><span>Çıkış yap</span></button></form>
 </aside>
 <div class="govde">
 <header class="cubuk">
@@ -445,10 +449,11 @@ function s_kanallar(): void
     kutu('video', 'Film', (string)count($videolar), "<p class=\"artis\">{$asama['yayinda']} tanesi yayında</p>");
     kutu('depo', 'Depolama', boyut(kullanim(ben()['id'])), '<p class="artis">' . (ben()['kota_gb'] ? 'Kotan ' . ben()['kota_gb'] . ' GB' : 'Kota sınırı yok') . '</p>'); ?>
 </dl>
-<?php topluluk();
-    kazanc_karti($kanallar) ?>
+<div class="ikiye esit"><?php grafik($kanallar);
+    topluluk() ?></div>
 <div class="ikiye">
-  <?php uretim_hatti($videolar) ?>
+  <div class="sutun"><?php kazanc_karti($kanallar);
+    uretim_hatti($videolar) ?></div>
   <div class="sutun">
   <section class="panel">
     <div class="panel-ust"><div><h2>Seni bekleyenler<?= $bekleyen ? ' <span class="sayac">' . count($bekleyen) . '</span>' : '' ?></h2><p class="soluk">Sıradaki adımlar</p></div></div>
@@ -465,8 +470,7 @@ function s_kanallar(): void
   </section>
   </div>
 </div>
-<?php grafik($kanallar);
-        istatistikler($kanallar, $videolar);
+<?php istatistikler($kanallar, $videolar);
         if ($videolar): ?>
 <section class="panel">
   <div class="panel-ust"><h2>Son eklenen filmler</h2></div>
@@ -603,6 +607,7 @@ function s_video(): void
             + array_fill_keys(['baslik', 'aciklama', 'etiketler', 'link', 'yayin_tarihi', 'notlar', 'dosya', 'dosya_adi', 'kapak', 'yuk_ad'], '');
     }
     $kanallar = sorgu('SELECT id, ad FROM kanallar WHERE kullanici_id=? ORDER BY ad', [ben()['id']])->fetchAll();
+    $seriler = sorgu('SELECT id, ad FROM seriler WHERE kanal_id=? ORDER BY ad', [$v['kanal_id']])->fetchAll();
     $url = 'index.php?s=medya&t=video&id=' . $v['id'] . '&v=' . substr($v['dosya'], 0, 8);
     $kapak = kapak_url($v);
     ust($v['baslik'] ?: 'Film ekle', 'k' . $v['kanal_id'], false, [[$v['kanal_ad'], 'index.php?s=kanal&id=' . $v['kanal_id']]]); ?>
@@ -631,6 +636,8 @@ function s_video(): void
         <label>Yayın tarihi<input type="date" name="yayin_tarihi" value="<?= h($v['yayin_tarihi']) ?>"></label>
         <label>Kanal<select name="kanal_id"><?php foreach ($kanallar as $c): ?><option value="<?= $c['id'] ?>" <?= $c['id'] === $v['kanal_id'] ? 'selected' : '' ?>><?= h($c['ad']) ?></option><?php endforeach ?></select></label>
         <label>Film no<input type="number" name="sira" min="1" max="99999" value="<?= $v['sira'] ?>"></label>
+        <?php if ($seriler): ?><label>Seri<select name="seri_id"><option value="0">Seride değil</option><?php foreach ($seriler as $x): ?><option value="<?= $x['id'] ?>" <?= $x['id'] === ($v['seri_id'] ?? null) ? 'selected' : '' ?>><?= h($x['ad']) ?></option><?php endforeach ?></select></label>
+        <label>Bölüm no<input type="number" name="bolum" min="1" max="9999" value="<?= $v['bolum'] ?? '' ?>" placeholder="Kendiliğinden"></label><?php endif ?>
       </div>
       <label>Notlar<textarea name="notlar" rows="3" maxlength="5000"><?= h($v['notlar']) ?></textarea><small>Yalnızca sen görürsün</small></label>
     </section>
@@ -704,7 +711,7 @@ function s_kullanicilar(): void
     $l = sorgu('SELECT u.*, (SELECT COUNT(*) FROM kanallar k WHERE k.kullanici_id=u.id) kanal,
         (SELECT COUNT(*) FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.kullanici_id=u.id) video FROM kullanicilar u ORDER BY u.id')->fetchAll();
     ust('Yönetim', 'kullanicilar'); ?>
-<div class="baslik"><h1>Yönetim</h1><button class="ana" data-ac="k-yeni"><?= ikon('arti') ?>Kullanıcı ekle</button></div>
+<div class="baslik"><h1>Yönetim</h1><a class="dugme mobil" href="index.php?s=kanallar"><?= ikon('liste') ?>Tüm kanallar</a><button class="ana" data-ac="k-yeni"><?= ikon('arti') ?>Kullanıcı ekle</button></div>
 <section class="panel">
 <div class="panel-ust"><h2>Kullanıcılar</h2></div>
 <div class="tablo"><table>

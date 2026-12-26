@@ -18,7 +18,7 @@ function yt_analiz_istek(array $k, array $p): array
         in_array($neden, ['accessNotConfigured', 'SERVICE_DISABLED'], true) => 'Google projesinde "YouTube Analytics API" açılmamış.',
         $d === 401 || $d === 403 => 'İzlenme süresi için izin eksik. Kanalın bağlantısını kaldırıp yeniden bağla.',
         default => "İzlenme süresi alınamadı ($d).",
-    });
+    }, $d === 0 || $d >= 500 ? 503 : 0);
 }
 /** Bağlı kanalın izlenme sürelerini 6 saatte bir alır. Hata olursa diğer sayılar etkilenmez. */
 function yt_analiz(array $k): void
@@ -45,6 +45,8 @@ function yt_analiz(array $k): void
         foreach (sorgu("SELECT id, link FROM videolar WHERE kanal_id=? AND link<>''", [$k['id']]) as $v) $film[yt_video_id($v['link'])][] = $v['id'];
         foreach (yt_analiz_istek($k, ['startDate' => $yil, 'metrics' => $olcu, 'dimensions' => 'video', 'sort' => '-estimatedMinutesWatched', 'maxResults' => 200]) as $r)
             foreach ($film[$r['video']] ?? [] as $i) sorgu('UPDATE videolar SET dk=?, ort_sure=?, ort_yuzde=? WHERE id=?', [(int)$r['estimatedMinutesWatched'], (int)$r['averageViewDuration'], (float)$r['averageViewPercentage'], $i]);
+        yt_gelir($k);
+        yt_ilk_hafta($k);
     } catch (Hata $e) {
         sorgu('UPDATE kanallar SET analiz_hata=? WHERE id=?', [$e->getMessage(), $k['id']]);
     }

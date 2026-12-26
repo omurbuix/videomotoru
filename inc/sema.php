@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 6;
+const SEMA = 7;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -70,6 +70,22 @@ function semayi_guncelle(): void
             sutun_ekle('kanallar', 'oto_yapay', 'TINYINT NOT NULL DEFAULT 0');
             sutun_ekle('videolar', 'oto_hata', "VARCHAR(250) NOT NULL DEFAULT ''");
             sistem_yaz('sema', '6');
+        }
+        if ((int)sistem('sema', '1') < 7) {
+            db()->exec("CREATE TABLE IF NOT EXISTS seriler (id INT AUTO_INCREMENT PRIMARY KEY, kanal_id INT NOT NULL, ad VARCHAR(120) NOT NULL, yt TINYINT NOT NULL DEFAULT 1, yt_liste VARCHAR(70) NOT NULL DEFAULT '', hata VARCHAR(250) NOT NULL DEFAULT '',
+                FOREIGN KEY (kanal_id) REFERENCES kanallar(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            db()->exec('CREATE TABLE IF NOT EXISTS kazanc_gun (kanal_id INT NOT NULL, gun DATE NOT NULL, usd DOUBLE NOT NULL, tl DOUBLE NOT NULL, izlenme BIGINT NOT NULL, PRIMARY KEY (kanal_id, gun),
+                FOREIGN KEY (kanal_id) REFERENCES kanallar(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+            sutun_ekle('kanallar', 'yt_kapsam', 'TINYINT NOT NULL DEFAULT 0');
+            sutun_ekle('videolar', 'seri_id', 'INT NULL, ADD CONSTRAINT video_seri FOREIGN KEY (seri_id) REFERENCES seriler(id) ON DELETE SET NULL');
+            sutun_ekle('videolar', 'bolum', 'INT NULL');
+            sutun_ekle('videolar', 'seri_oge', "VARCHAR(120) NOT NULL DEFAULT ''");
+            sutun_ekle('videolar', 'yayin_an', 'DATETIME NULL');
+            sutun_ekle('videolar', 'ilk_hafta', 'BIGINT NULL');
+            sutun_ekle('videolar', 'gelir_usd', 'DOUBLE NULL');
+            sutun_ekle('videolar', 'gelir_tl', 'DOUBLE NULL');
+            db()->exec('UPDATE kanallar SET yt_zaman=NULL'); // Yayın saatleri ilk açılışta gelsin
+            sistem_yaz('sema', '7');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");
