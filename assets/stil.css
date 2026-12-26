@@ -920,3 +920,5 @@ td.s small{display:block;font-weight:550;font-size:.83rem}
 .cl-ornek li{padding:.75rem .95rem;border-radius:4px 16px 16px 16px;background:var(--ince)}
 .cl-ornek h3{margin-top:.4rem}
 @media (max-width:640px){.cl-link{flex-direction:column;align-items:stretch;padding:.9rem}.cl-kanal{flex-wrap:wrap}.cl-kanal button{width:100%}.cl-satir{margin-left:0;grid-template-columns:minmax(0,1fr) auto}.cl-satir>small{grid-column:1;grid-row:2}}
+.cl-satir .dugmeler{gap:.5rem;flex-wrap:nowrap}
+@media (max-width:640px){.cl-satir{grid-template-columns:minmax(0,1fr)}.cl-satir .dugmeler>*{flex:1}}

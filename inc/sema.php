@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 13;
+const SEMA = 14;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -124,6 +124,11 @@ function semayi_guncelle(): void
                 KEY (kullanici_id, zaman), KEY (anahtar_id, islem, zaman), FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE, FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE)$son");
             db()->exec("CREATE TABLE IF NOT EXISTS uzak_al (video_id INT PRIMARY KEY, link TEXT NOT NULL, hata VARCHAR(250) NOT NULL DEFAULT '', zaman DATETIME NOT NULL, FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE)$son");
             sistem_yaz('sema', '13');
+        }
+        if ((int)sistem('sema', '1') < 14) {
+            sutun_ekle('api_anahtar', 'kapali', "VARCHAR(255) NOT NULL DEFAULT ''");
+            sutun_ekle('api_anahtar', 'bitis', 'DATETIME NULL');
+            sistem_yaz('sema', '14');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");
