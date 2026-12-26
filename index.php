@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-foreach (['cekirdek', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'seri', 'gelir', 'yorum', 'analiz', 'gorsel', 'gizlilik', 'baslangic', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'seri', 'gelir', 'yorum', 'analiz', 'gorsel', 'gizlilik', 'baslangic', 'kur', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -34,7 +34,9 @@ try {
     }
     if (iki_var(ben()) && ben()['iki_yedek'] === null && !in_array($s, ['medya', 'ara'], true)) { s_yedek(); exit; }
     if (PHP_SAPI !== 'cli' && sistem('site_adresi') !== site_adresi() && ben()['yonetici']) sistem_yaz('site_adresi', site_adresi());
+    if ($s === '' && ben()['kur']) { s_kur(); exit; }
     match ($s) {
+        'kur' => s_kur(),
         'dogrulama' => s_dogrulama(),
         'telegram' => s_telegram(),
         'yedek' => s_yedek(),

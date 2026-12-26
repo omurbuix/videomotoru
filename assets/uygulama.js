@@ -497,7 +497,7 @@ if (qr && typeof qrcode === 'function') {
 if ($('[data-tg-bekle]')) {
   const bak = setInterval(async () => {
     if (document.hidden) return;
-    try { if ((await gonder('tg_durum', alanlar({}))).bagli) { clearInterval(bak); location.href = 'index.php?s=hesap'; } } catch { /* bir sonraki denemede bakılır */ }
+    try { if ((await gonder('tg_durum', alanlar({}))).bagli) { clearInterval(bak); location.href = $('[data-tg-bekle]').dataset.tgBekle; } } catch { /* bir sonraki denemede bakılır */ }
   }, 3000);
 }
 

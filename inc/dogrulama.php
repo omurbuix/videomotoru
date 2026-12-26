@@ -125,13 +125,14 @@ function i_guvenlik_ayar(): never { sistem_yaz('iki_zorunlu', isset($_POST['iki_
 
 function i_tg_anahtar(): never
 {
-    sifre_iste();
+    // Az önce tam doğrulamayla giren ve henüz Telegram'ı olmayan üyeden şifre yeniden istenmez.
+    if (ben()['tg_id'] !== '' || time() - ($_SESSION['giris_an'] ?? 0) > 1800) sifre_iste();
     if (!tg_acik()) throw new Hata('Telegram botu henüz kurulmamış.');
     $a = '';
     for ($i = 0; $i < 10; $i++) $a .= TG_HARF[random_int(0, 31)];
     sorgu('DELETE FROM tg_anahtar WHERE kullanici_id=? OR son<?', [ben()['id'], date('Y-m-d H:i:s')]);
     sorgu('INSERT INTO tg_anahtar (anahtar,kullanici_id,son) VALUES (?,?,?)', [hash('sha256', $a), ben()['id'], date('Y-m-d H:i:s', time() + 900)]);
-    $_SESSION['tg_anahtar'] = ['a' => $a, 'son' => time() + 900, 'eski' => ben()['tg_id']];
+    $_SESSION['tg_anahtar'] = ['a' => $a, 'son' => time() + 900, 'eski' => ben()['tg_id'], 'kur' => isset($_POST['kur'])];
     git('index.php?s=telegram');
 }
 function i_tg_durum(): never { json(['tamam' => true, 'bagli' => ben()['tg_id'] !== '' && !deger('SELECT COUNT(*) FROM tg_anahtar WHERE kullanici_id=?', [ben()['id']])]); }
@@ -196,7 +197,7 @@ function s_telegram(): void
     $yaz = substr($t['a'], 0, 5) . '-' . substr($t['a'], 5);
     kapi_modu();
     kapi_ust('Telegram\'ı bağla', 'Düğmeye bas, açılan sohbette Başlat\'a dokun.'); ?>
-  <div class="form" data-tg-bekle>
+  <div class="form" data-tg-bekle="<?= !empty($t['kur']) ? 'index.php?s=kur&adim=bitti' : 'index.php?s=hesap' ?>">
     <a class="dugme ana" href="https://t.me/<?= h(sistem('tg_ad')) ?>?start=<?= h($t['a']) ?>" target="_blank" rel="noopener">@<?= h(sistem('tg_ad')) ?> botunu aç</a>
     <p class="soluk">Ya da Telegram'da @<?= h(sistem('tg_ad')) ?> botuna bu anahtarı yaz:</p>
     <code class="sir"><?= h($yaz) ?></code>

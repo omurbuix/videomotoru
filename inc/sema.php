@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 10;
+const SEMA = 11;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -107,6 +107,10 @@ function semayi_guncelle(): void
         if ((int)sistem('sema', '1') < 10) {
             sutun_ekle('kullanicilar', 'baslangic', 'TINYINT NOT NULL DEFAULT 0');
             sistem_yaz('sema', '10');
+        }
+        if ((int)sistem('sema', '1') < 11) {
+            sutun_ekle('kullanicilar', 'kur', 'TINYINT NOT NULL DEFAULT 0');
+            sistem_yaz('sema', '11');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");

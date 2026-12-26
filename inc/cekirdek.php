@@ -101,6 +101,7 @@ function giris_yap(array $k): void
     session_regenerate_id(true);
     $_SESSION['kid'] = (int)$k['id'];
     $_SESSION['iz'] = sifre_izi($k['sifre']);
+    $_SESSION['giris_an'] = time();
 }
 /** Giriş yapan kullanıcı. Kapatılan ya da şifresi değişen hesabın oturumu düşer. */
 function ben(): ?array

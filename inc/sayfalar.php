@@ -137,6 +137,7 @@ function kapi_ust(string $baslik, string $alt): void
 {
     ust($baslik); ?>
 <p class="marka"><?= logo(40) . h(ayar('site_adi')) ?></p>
+<?php if (($GLOBALS['KAPI'] ?? false) && ben() && ben()['kur']) kur_cizgisi('guvenlik') ?>
 <div class="panel kapi"><h1><?= h($baslik) ?></h1><p class="soluk"><?= h($alt) ?></p>
 <?php }
 function s_giris(): void
@@ -731,7 +732,7 @@ function s_kullanicilar(): void
     $l = sorgu('SELECT u.*, (SELECT COUNT(*) FROM kanallar k WHERE k.kullanici_id=u.id) kanal,
         (SELECT COUNT(*) FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.kullanici_id=u.id) video FROM kullanicilar u ORDER BY u.id')->fetchAll();
     ust('Yönetim', 'kullanicilar'); ?>
-<div class="baslik"><h1>Yönetim</h1><a class="dugme mobil" href="index.php?s=kanallar"><?= ikon('liste') ?>Tüm kanallar</a><button class="ana" data-ac="k-yeni"><?= ikon('arti') ?>Kullanıcı ekle</button></div>
+<div class="baslik"><h1>Yönetim</h1><a class="dugme" href="index.php?s=kur&adim=kanal"><?= ikon('goz') ?>Yeni üye ekranını gör</a><a class="dugme mobil" href="index.php?s=kanallar"><?= ikon('liste') ?>Tüm kanallar</a><button class="ana" data-ac="k-yeni"><?= ikon('arti') ?>Kullanıcı ekle</button></div>
 <section class="panel">
 <div class="panel-ust"><h2>Kullanıcılar</h2></div>
 <div class="tablo"><table>
@@ -806,9 +807,9 @@ function s_ara(): never
 /* ---------- YouTube bağlantısı rehberi ---------- */
 
 /** Google ekranını temsil eden sade çizim. $ic yalnızca aşağıdaki sabit parçalardan oluşur. */
-function ekran(string $ic): string
+function ekran(string $ic, string $adres = 'console.cloud.google.com'): string
 {
-    return '<div class="ekran" aria-hidden="true"><div class="ekran-ust"><i></i><i></i><i></i><span>console.cloud.google.com</span></div><div class="ekran-ic">' . $ic . '</div></div>';
+    return '<div class="ekran" aria-hidden="true"><div class="ekran-ust"><i></i><i></i><i></i><span>' . $adres . '</span></div><div class="ekran-ic">' . $ic . '</div></div>';
 }
 function s_yardim_gonder(): void
 {

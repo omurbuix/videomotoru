@@ -793,3 +793,54 @@ td.s small{display:block;font-weight:550;font-size:.83rem}
 .baslangic .tamam h3{font-weight:500;color:var(--soluk)}
 .baslangic li p{max-width:72ch}
 @media (max-width:680px){.baslangic li{grid-template-columns:34px minmax(0,1fr);align-items:start}.baslangic li>:nth-child(3){grid-column:2;justify-self:start;margin-top:.4rem}.b-no{margin-top:-4px}}
+
+/* Kurulum ekranı */
+.disarda main:has(.kur){width:min(1080px,100%)}
+.kur{width:100%;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:1.3rem}
+.kur-cizgi{list-style:none;margin:0;padding:0;width:min(560px,100%);display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.kur-cizgi li{position:relative;display:grid;justify-items:center;gap:.4rem;font-size:.88rem;color:var(--soluk)}
+.kur-cizgi li+li::before{content:"";position:absolute;top:6px;right:calc(50% + 12px);width:calc(100% - 24px);height:2px;background:var(--kenar);opacity:.5}
+.kur-cizgi .tamam+li::before{background:var(--veri);opacity:1}
+.kur-cizgi i{width:14px;height:14px;border-radius:50%;border:2px solid var(--kenar);background:var(--duz)}
+.kur-cizgi .tamam i{background:var(--veri);border-color:var(--veri)}
+.kur-cizgi .simdi i{border-color:var(--vurgu);box-shadow:0 0 0 4px color-mix(in srgb,var(--vurgu) 20%,transparent);background:var(--vurgu)}
+.kur-cizgi .simdi{color:var(--yazi);font-weight:600}
+.kur-kart{width:min(620px,100%);padding:clamp(1.25rem,4vw,2.2rem);display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;border-radius:18px}
+.kur-kart.genis{width:100%}
+.kur-kart>h1+.soluk{margin-top:-.5rem}
+.kur-bul{display:flex;gap:.6rem}
+.kur-bul input{margin:0!important;flex:1;min-width:0;min-height:48px!important}
+.kur-bul button,.buyuk{min-height:48px;padding-inline:1.3rem;font-size:1.02rem}
+.kur-kart .hata:empty{display:none}
+.kur-sonuc{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;padding:1rem;border-radius:14px;border:1.5px solid var(--veri);background:var(--duz)}
+.kur-sonuc .avatar{width:56px;height:56px;font-size:1.4rem}
+.kur-sonuc>div{flex:1 1 150px;display:grid;min-width:0}
+.kur-sonuc b{font-size:1.15rem;overflow-wrap:anywhere}
+.kur-yardim summary{cursor:pointer;color:var(--soluk)}
+.kur-yardim p{margin-top:.4rem}
+.kur-ekranlar{list-style:none;margin:.4rem 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2rem}
+.kur-ekranlar li{display:grid;grid-template-rows:auto 1fr auto;gap:.7rem;min-width:0}
+.kur-ekranlar h2{display:flex;align-items:center;gap:.55rem}
+.kur-ekranlar h2 span{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--siyah);color:var(--ana-yazi);font-size:.92rem}
+.kur-ekranlar p{font-size:.95rem;color:var(--soluk)}
+.kur-ekranlar .ekran em{right:-9px}
+.kur-izin{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 1.5rem;padding-top:1.1rem;border-top:1px solid var(--cizgi)}
+.kur-izin p{flex:1 1 380px;font-size:.95rem}
+.kur-kapaklar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9rem}
+.kur-kapaklar figure{margin:0;min-width:0}
+.kur-kapaklar .kare{width:100%;border-radius:10px}
+.kur-kapaklar figcaption{margin-top:.35rem;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bos-k .kare{animation:bekle 1.4s ease-in-out infinite}
+.bos-k .kare:nth-child(2n){animation-delay:.25s}
+.bos-k .kare:nth-child(3n){animation-delay:.5s}
+@keyframes bekle{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.bos-k .kare{animation:none}}
+.pasif{pointer-events:none;opacity:.5}
+.kur-tamam{display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:var(--yesil-z);color:var(--yesil)}
+.kur-tamam .ikon{width:32px;height:32px}
+.kur-tg{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;padding:1rem;border:1px solid var(--cizgi);border-radius:14px;background:var(--duz)}
+.kur-tg>div{flex:1 1 240px;display:grid}
+@media (max-width:860px){.kur-ekranlar{grid-template-columns:minmax(0,1fr);gap:1.8rem}.kur-kapaklar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.kur-bul{flex-direction:column}.kur-izin form,.kur-izin button,.kur-sonuc button{width:100%}.kur-cizgi li{font-size:.76rem}}
+.e-link{justify-self:start;padding:.25rem 1.6rem .25rem .5rem;border-radius:6px;color:#1a5fd0;font-size:.9rem;text-decoration:underline}
+.e-grup{display:grid;gap:.6rem;padding:.5rem .6rem;border-radius:8px}
