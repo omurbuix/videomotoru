@@ -121,7 +121,7 @@ function kanalim(int $id): array
 }
 function videom(int $id): array
 {
-    return satir('SELECT v.*, k.ad kanal_ad FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE v.id=? AND k.kullanici_id=?', [$id, ben()['id']])
+    return satir('SELECT v.*, k.ad kanal_ad, k.kullanici_id FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE v.id=? AND k.kullanici_id=?', [$id, ben()['id']])
         ?? throw new Hata('Video bulunamadı.');
 }
 
