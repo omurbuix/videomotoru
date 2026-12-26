@@ -6,7 +6,6 @@ declare(strict_types=1);
 function baslangic_adimlari(array $kanallar, array $videolar): array
 {
     $k = ben();
-    $form = fn(string $islem, int $id, string $yazi) => '<form method="post">' . csrf() . '<input type="hidden" name="id" value="' . $id . '"><button class="ana" name="islem" value="' . $islem . '">' . h($yazi) . '</button></form>';
     $link = fn(string $url, string $yazi) => '<a class="dugme ana" href="' . $url . '">' . h($yazi) . '</a>';
     $bagsiz = array_values(array_filter($kanallar, fn($x) => $x['yt_yetki'] === '' || $x['yt_kapsam'] < 2));
     $a = [];
@@ -15,10 +14,10 @@ function baslangic_adimlari(array $kanallar, array $videolar): array
         $a[] = [sistem('yt_anahtar') !== '', 'YouTube API anahtarını gir', 'Bütün üyelerin filmleri ve sayıları bununla gelir. Resimli anlatımı var.', $link('index.php?s=yardim', 'Resimli anlatımı aç')];
         $a[] = [yt_gonderim_acik(), 'Hesap bağlamayı kur', 'Üyeler kanallarını bağlayabilsin diye Google\'da bir kere yapılır.', $link('index.php?s=yardim-gonder', 'Resimli anlatımı aç')];
     }
-    $a[] = [(bool)$kanallar, 'YouTube kanalını ekle', 'Kanalın adını ve linkini yaz. Videoların kapaklarıyla birlikte kendiliğinden gelir. Birden fazla kanal ekleyebilirsin.', '<button type="button" class="ana" data-ac="kanal-form">Kanal ekle</button>'];
+    $a[] = [(bool)$kanallar, 'YouTube kanalını ekle', 'Kanalın linkini ya da @adını yapıştır. Videoların kapaklarıyla birlikte kendiliğinden gelir. Birden fazla kanal ekleyebilirsin.', $link('index.php?s=kanal-ekle', 'Kanal ekle')];
     $a[] = [$kanallar && !$bagsiz, 'YouTube hesabını bağla' . ($kanallar && $bagsiz && count($kanallar) > 1 ? ' (' . (count($kanallar) - count($bagsiz)) . ' / ' . count($kanallar) . ')' : ''),
         yt_gonderim_acik() ? 'Kanalın kendi Gmail\'ini seç, sonradan yönetici eklenen mail genelde çalışmaz. "Google bu uygulamayı doğrulamadı" derse Gelişmiş\'e basıp devam et, sonra bütün kutuları işaretle. İzlenme saati, kazanç, yorum cevaplama ve film gönderme böyle açılır.' : ($k['yonetici'] ? 'Önce hesap bağlamayı kurman gerekiyor.' : 'Yönetici kurulumu bitirince buradan bağlayabileceksin.'),
-        !$kanallar || !yt_gonderim_acik() ? '' : ($bagsiz ? $form('yt_bagla', $bagsiz[0]['id'], $bagsiz[0]['ad'] . ' kanalını bağla') : '')];
+        !$kanallar || !yt_gonderim_acik() ? '' : ($bagsiz ? $link('index.php?s=kanal-ekle&kanal=' . $bagsiz[0]['id'], $bagsiz[0]['ad'] . ' kanalını bağla') : '')];
     if (tg_acik()) $a[] = [$k['tg_id'] !== '', 'Telegram bildirimlerini aç', 'Yeni sorular, para kazanma adımları ve haftalık özet telefonuna gelsin.', '<button type="button" class="ana" data-ac="b-tg">Telegram\'ı bağla</button>'];
     $a[] = [(bool)array_filter($videolar, fn($v) => $v['dosya'] !== '' || $v['yuk_boyut'] > 0), 'İlk filmini yükle', 'Dosyayı seç, başlığını yaz. Birden fazla film varsa Toplu yükle ile hepsini birden seçebilirsin.', $kanallar ? $link('index.php?s=toplu&kanal=' . $kanallar[0]['id'], 'Film yükle') : ''];
     $a[] = [(bool)array_filter($videolar, fn($v) => $v['dosya'] !== '' && $v['yayin_tarihi']), 'Yayın gününü seç', 'Takvimde filmi bir güne sürükle. Kanal sayfasından otomatik gönderimi açarsan o gün kendiliğinden yayınlanır.', $link('index.php?s=takvim', 'Takvimi aç')];

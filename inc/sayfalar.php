@@ -102,7 +102,7 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
     if ($k['yonetici']) $menu('index.php?s=kanallar', 'Tüm kanallar', ikon('liste'), 'tum');
     if ($k['yonetici']) $menu('index.php?s=kullanicilar', 'Yönetim', ikon('kisiler'), 'kullanicilar');
     $menu('index.php?s=hesap', 'Hesabım', ikon('kisi'), 'hesap'); ?><button type="button" class="daha" data-ac="d-daha"><?= ikon('menu') ?><span>Daha</span></button></nav>
-  <?php if ($kanallar): ?><nav class="yan-kanallar" aria-label="Kanallarım"><p>Kanallarım</p><?php foreach (array_slice($kanallar, 0, 7) as $c) $menu('index.php?s=kanal&id=' . $c['id'], $c['ad'], avatar($c), 'k' . $c['id']) ?></nav><?php endif ?>
+  <nav class="yan-kanallar" aria-label="Kanallarım"><p>Kanallarım</p><?php foreach (array_slice($kanallar, 0, 7) as $c) $menu('index.php?s=kanal&id=' . $c['id'], $c['ad'], avatar($c), 'k' . $c['id']); $menu('index.php?s=kanal-ekle', 'Kanal ekle', ikon('arti'), 'kanal-ekle') ?></nav>
   <form method="post"><?= csrf() ?><button name="islem" value="cikis" data-ipucu="Çıkış yap" aria-label="Çıkış yap"><?= ikon('cikis') ?><span>Çıkış yap</span></button></form>
 </aside>
 <div class="govde">
@@ -114,13 +114,13 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
   <button class="simge" data-tema-dugme aria-label="Açık ya da koyu tema" title="Açık ya da koyu tema"><?= ikon('ay') ?></button>
   <a class="kisi" href="index.php?s=hesap" aria-label="Hesabım" title="<?= h($k['ad']) ?>"><?= avatar($k) ?></a>
 </header>
-<dialog id="d-daha"><h2>Menü</h2><div class="secenek daha-liste"><?php foreach (array_filter([['seriler', 'Seriler', 'seri'], ['kazanc', 'Kazanç', 'para'], ['bildirimler', 'Bildirimler', 'zil'], $k['yonetici'] ? ['kanallar', 'Tüm kanallar', 'liste'] : null, $k['yonetici'] ? ['kullanicilar', 'Yönetim', 'kisiler'] : null, ['hesap', 'Hesabım', 'kisi']]) as [$a, $b, $i]) echo '<a href="index.php?s=' . $a . '">' . ikon($i) . '<b>' . $b . '</b></a>' ?></div><div class="dugmeler"><button type="button" data-kapat>Kapat</button></div></dialog>
+<dialog id="d-daha"><h2>Menü</h2><div class="secenek daha-liste"><?php foreach (array_filter([['kanal-ekle', 'Kanal ekle', 'arti'], ['seriler', 'Seriler', 'seri'], ['kazanc', 'Kazanç', 'para'], ['bildirimler', 'Bildirimler', 'zil'], $k['yonetici'] ? ['kanallar', 'Tüm kanallar', 'liste'] : null, $k['yonetici'] ? ['kullanicilar', 'Yönetim', 'kisiler'] : null, ['hesap', 'Hesabım', 'kisi']]) as [$a, $b, $i]) echo '<a href="index.php?s=' . $a . '">' . ikon($i) . '<b>' . $b . '</b></a>' ?></div><div class="dugmeler"><button type="button" data-kapat>Kapat</button></div></dialog>
 <dialog id="palet" aria-label="Ara"><label class="ara"><?= ikon('ara') ?><input type="search" placeholder="Film, kanal ya da sayfa ara" aria-label="Ara" autocomplete="off"></label><div id="palet-liste"></div></dialog>
 <dialog id="ekle">
   <h2><?= $kanallar ? 'Hangi kanala eklensin?' : 'Önce bir kanal ekle' ?></h2>
   <?php if ($kanallar): ?><div class="secenek"><?php foreach ($kanallar as $c): ?><a href="index.php?s=video&kanal=<?= $c['id'] ?>"><?= avatar($c) ?><b><?= h($c['ad']) ?></b><small><?= $c['adet'] ?> film</small></a><?php endforeach ?></div>
-  <?php else: ?><p class="soluk">Filmler YouTube kanallarının altında durur. Genel bakış sayfasından ilk kanalını ekleyebilirsin.</p><?php endif ?>
-  <div class="dugmeler"><button type="button" data-kapat>Vazgeç</button></div>
+  <?php else: ?><p class="soluk">Filmler YouTube kanallarının altında durur.</p><?php endif ?>
+  <div class="dugmeler"><button type="button" data-kapat>Vazgeç</button><a class="dugme<?= $kanallar ? '' : ' ana' ?>" href="index.php?s=kanal-ekle"><?= ikon('arti') ?><?= $kanallar ? 'Yeni kanal ekle' : 'Kanal ekle' ?></a></div>
 </dialog>
 <?php endif ?>
 <main>
@@ -266,7 +266,7 @@ function video_tablosu(array $l, bool $kanalli = false): void
 </table></div>
 <?php }
 
-function kanal_dialog(?array $k = null): void
+function kanal_dialog(array $k): void
 { ?>
 <dialog id="kanal-form" <?= eski('kanal_kaydet', 'link') !== '' ? 'data-hemen' : '' ?>>
   <form method="post" class="form"><?= csrf() ?><input type="hidden" name="id" value="<?= $k['id'] ?? 0 ?>">
@@ -280,7 +280,7 @@ function kanal_dialog(?array $k = null): void
   <?php if ($k && yt_gonderim_acik()): ?><hr>
   <form method="post" class="dosya-satir"><?= csrf() ?><input type="hidden" name="id" value="<?= $k['id'] ?>">
     <p><b>YouTube hesabı</b><small><?= $k['yt_yetki'] !== '' ? 'Hesap bağlı' : 'Hesap bağlı değil' ?></small></p>
-    <?php if ($k['yt_yetki'] !== ''): ?><button name="islem" value="yt_ayir">Bağlantıyı kaldır</button><?php else: ?><button name="islem" value="yt_bagla">YouTube hesabını bağla</button><?php endif ?></form><?php endif ?>
+    <?php if ($k['yt_yetki'] !== ''): ?><button name="islem" value="yt_ayir">Bağlantıyı kaldır</button><?php else: ?><a class="dugme" href="index.php?s=kanal-ekle&kanal=<?= $k['id'] ?>">YouTube hesabını bağla</a><?php endif ?></form><?php endif ?>
 </dialog>
 <?php }
 function yt_uyari(): void
@@ -364,7 +364,7 @@ function kazanc_karti(array $kanallar, bool $benim = true): void
     <?php if ($z['tahmin']): ?><p class="soluk"><?= $z['tahmin'] ?></p><?php endif ?>
     <?php if ($k['analiz_hata']): ?><p class="hata"><?= h($k['analiz_hata']) ?></p>
     <?php elseif ($z['saat'] === null): ?><p class="soluk"><?php if ($k['yt_yetki'] !== ''): ?>İzlenme saati birazdan gelir.<?php elseif (!$benim): ?>İzlenme saati, kanalın sahibi YouTube hesabını bağlayınca görünür.<?php elseif (yt_gonderim_acik()): ?>YouTube izlenme saatini yalnızca kanalın sahibine verir. Görmek için hesabını bağla.<?php elseif (ben()['yonetici']): ?>YouTube izlenme saatini yalnızca kanalın sahibine verir. <a href="index.php?s=yardim-gonder">Resimli anlatımla kur</a>, sonra kanalını bağla.<?php else: ?>İzlenme saati, yönetici kurulumu tamamlayınca görünecek.<?php endif ?></p>
-      <?php if ($benim && $k['yt_yetki'] === '' && yt_gonderim_acik()): ?><form method="post"><?= csrf() ?><input type="hidden" name="id" value="<?= $k['id'] ?>"><button name="islem" value="yt_bagla"><?= ikon('dis') ?>YouTube hesabını bağla</button></form><?php endif ?>
+      <?php if ($benim && $k['yt_yetki'] === '' && yt_gonderim_acik()): ?><a class="dugme" href="index.php?s=kanal-ekle&kanal=<?= $k['id'] ?>"><?= ikon('dis') ?>YouTube hesabını bağla</a><?php endif ?>
     <?php endif ?></li>
 <?php endforeach ?></ul>
 <p class="soluk yol-son">Saatler yaklaşıktır, gizli ve liste dışı videolar da içinde olabilir. Kesin sayı YouTube Studio'nun Kazanç sayfasında. Shorts izlenmesi bu saatlere sayılmaz.</p></section>
@@ -452,11 +452,11 @@ function s_kanallar(): void
 <div class="karsilama">
   <div><p class="soluk"><?= date('j') . " $ay $gun" ?></p>
   <h1><?= $selam ?>, <?= h(explode(' ', ben()['ad'])[0]) ?>. <br><?= $durum ?></h1></div>
-  <?php if ($kanallar): ?><div class="dugmeler"><?php tazele_dugme() ?><button data-ac="kanal-form"><?= ikon('arti') ?>Kanal ekle</button></div><?php endif ?>
+  <?php if ($kanallar): ?><div class="dugmeler"><?php tazele_dugme() ?><a class="dugme ana" href="index.php?s=kanal-ekle"><?= ikon('arti') ?>Kanal ekle</a></div><?php endif ?>
 </div>
 <?php baslangic_karti($kanallar, $videolar);
     if (!$kanallar): if (ben()['baslangic']): ?>
-<div class="panel bos"><?= ikon('video') ?><h2>YouTube kanalını ekle</h2><p class="soluk">Kanal adını ve linkini gir. YouTube'daki videoların kapaklarıyla birlikte kendiliğinden gelir.</p><button class="ana" data-ac="kanal-form"><?= ikon('arti') ?>Kanal ekle</button></div><?php endif ?>
+<div class="panel bos"><?= ikon('video') ?><h2>YouTube kanalını ekle</h2><p class="soluk">Linkini yapıştır, YouTube'daki videoların kapaklarıyla birlikte kendiliğinden gelsin.</p><a class="dugme ana" href="index.php?s=kanal-ekle"><?= ikon('arti') ?>Kanal ekle</a></div><?php endif ?>
 <?php else: yt_uyari(); ?>
 <dl class="kutular">
   <?php kutu('goz', 'Toplam izlenme', sayi($topla('izlenme')), artis($kanallar, 'izlenme'));
@@ -499,7 +499,6 @@ function s_kanallar(): void
     endif;
     if ($kanallar): ?><script src="assets/grafikler.js?v=<?= filemtime(KOK . '/assets/grafikler.js') ?>" defer></script>
 <div class="alt-cubuk"><button type="button" data-palet-ac><?= ikon('ara') ?>Film, kanal ya da sayfa ara<kbd>Ctrl K</kbd></button><a class="dugme ana" href="index.php?s=analiz"><?= ikon('yildiz') ?>Yapılacaklar<?php if (!empty($oneri)): ?> <em><?= count($oneri) ?></em><?php endif ?></a></div><?php endif;
-    kanal_dialog();
     alt();
 }
 
@@ -802,6 +801,7 @@ function s_ara(): never
     $l = [];
     foreach (sorgu('SELECT * FROM kanallar WHERE kullanici_id=? ORDER BY ad', [ben()['id']]) as $c) $l[] = ['g' => 'Kanallar', 'ad' => $c['ad'], 'alt' => $c['abone'] === null ? '' : sayi($c['abone']) . ' abone', 'u' => 'index.php?s=kanal&id=' . $c['id'], 'k' => $c['yt_resim']];
     foreach (sorgu('SELECT v.*, k.ad kanal_ad FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.kullanici_id=? ORDER BY v.id DESC LIMIT 1000', [ben()['id']]) as $v) $l[] = ['g' => 'Filmler', 'ad' => $v['baslik'], 'alt' => $v['kanal_ad'], 'u' => 'index.php?s=video&id=' . $v['id'], 'k' => kapak_url($v)];
+    $l[] = ['g' => 'Sayfalar', 'ad' => 'Kanal ekle', 'alt' => '', 'u' => 'index.php?s=kanal-ekle', 'k' => ''];
     if (ben()['yonetici']) $l[] = ['g' => 'Sayfalar', 'ad' => 'Yönetim', 'alt' => '', 'u' => 'index.php?s=kullanicilar', 'k' => ''];
     $l[] = ['g' => 'Sayfalar', 'ad' => 'Hesabım', 'alt' => '', 'u' => 'index.php?s=hesap', 'k' => ''];
     json($l);

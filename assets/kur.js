@@ -3,11 +3,14 @@
 {
   const bul = $('#kur-bul'), hata = $('#kur-hata');
   let yt = '';
+  const goster = v => { $('#kur-sonuc').hidden = !v; const i = $('#kur-ipucu'); if (i) i.hidden = v; };
+  const sifirla = () => { yt = ''; goster(false); };
+  const yap = (t, m, s = {}) => Object.assign(document.createElement(t), { textContent: m }, s);
   bul?.addEventListener('submit', async e => {
     e.preventDefault();
     const d = $('button', bul);
     hata.textContent = '';
-    $('#kur-sonuc').hidden = true;
+    sifirla();
     d.disabled = true;
     d.textContent = 'Aranıyor';
     try {
@@ -16,16 +19,23 @@
       r.style.setProperty('--ton', [...j.ad].reduce((t, c) => t + c.codePointAt(0), 0) % 360);
       r.replaceChildren(j.resim ? Object.assign(document.createElement('img'), { src: j.resim, alt: '', referrerPolicy: 'no-referrer' }) : j.ad[0].toLocaleUpperCase('tr'));
       $('#kur-ad').textContent = j.ad;
-      $('#kur-bilgi').textContent = j.bilgi;
-      $('#kur-sonuc').hidden = false;
-      $('#kur-evet').focus();
+      $('#kur-adres').textContent = j.adres;
+      $('#kur-sayi').replaceChildren(...j.sayi.map(([a, b]) => { const k = document.createElement('div'); k.append(yap('dt', a), yap('dd', b)); return k; }));
+      $('#kur-son').replaceChildren(...j.son.map(v => { const s = yap('span', '', { className: 'kare', title: v.ad }), i = new Image(); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onerror = () => s.remove(); i.src = v.r; s.append(i); return s; }));
+      $('#kur-not').textContent = j.var ? 'Bu kanal zaten panelinde.' : 'Resmi ve son videoları doğruysa ekle.';
+      $('#kur-evet').hidden = !!j.var;
+      $('#kur-ac').hidden = !j.var;
+      $('#kur-ac').href = j.var || '#';
+      goster(true);
+      (j.var ? $('#kur-ac') : $('#kur-evet')).focus();
     } catch (h) { hata.textContent = h.message; }
     d.disabled = false;
     d.textContent = 'Kanalı bul';
   });
+  $('#kur-hayir')?.addEventListener('click', () => { sifirla(); hata.textContent = ''; const l = $('#kur-link'); l.value = ''; l.focus(); });
   $('#kur-evet')?.addEventListener('click', async e => {
     e.target.disabled = true;
-    try { location.href = (await gonder('kur_ekle', alanlar({ yt }))).git; }
+    try { location.href = (await gonder('kur_ekle', alanlar({ yt, nereden: bul.dataset.nereden }))).git; }
     catch (h) { hata.textContent = h.message; e.target.disabled = false; }
   });
   if ($('#kur-bekle')) gonder('istatistik', alanlar({})).then(() => location.reload()).catch(h => {

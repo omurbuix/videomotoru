@@ -37,6 +37,7 @@ try {
     if ($s === '' && ben()['kur']) { s_kur(); exit; }
     match ($s) {
         'kur' => s_kur(),
+        'kanal-ekle' => s_kanal_ekle(),
         'uye' => ben()['yonetici'] ? s_uye() : s_kanallar(),
         'dogrulama' => s_dogrulama(),
         'telegram' => s_telegram(),

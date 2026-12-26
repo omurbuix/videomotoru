@@ -67,7 +67,7 @@ function i_yt_bagla(): never
     if (!yt_gonderim_acik()) throw new Hata('YouTube\'a gönderme henüz kurulmamış.');
     if ($k['yt_id'] === '') throw new Hata('Önce kanalın YouTube\'da bulunması gerekiyor. "Sayıları güncelle"ye basıp tekrar dene.');
     $dogrula = rtrim(strtr(base64_encode(random_bytes(48)), '+/', '-_'), '=');
-    $_SESSION['yt_bagla'] = ['kanal' => $k['id'], 'durum' => bin2hex(random_bytes(24)), 'dogrula' => $dogrula, 'geri' => (int)($_POST['video'] ?? 0), 'kur' => isset($_POST['kur']), 'zaman' => time()];
+    $_SESSION['yt_bagla'] = ['kanal' => $k['id'], 'durum' => bin2hex(random_bytes(24)), 'dogrula' => $dogrula, 'geri' => (int)($_POST['video'] ?? 0), 'kur' => match ($_POST['kur'] ?? '') { '1' => 'kur', 'ekle' => 'kanal-ekle', default => '' }, 'zaman' => time()];
     git((ayar('yt_oauth') ?: 'https://accounts.google.com/o/oauth2/v2/auth') . '?' . http_build_query([
         'client_id' => sistem('yt_istemci'), 'redirect_uri' => yt_donus_adresi(), 'response_type' => 'code', 'scope' => implode(' ', YT_IZINLER),
         'access_type' => 'offline', 'prompt' => 'consent select_account', 'state' => $_SESSION['yt_bagla']['durum'],
@@ -88,7 +88,7 @@ function s_yt_donus(): never
     $durum = $_GET['state'] ?? '';
     if (!$b || !is_string($durum) || !hash_equals($b['durum'], $durum) || time() - $b['zaman'] > 1800) throw new Hata('Bağlantı zaman aşımına uğradı. Kanalı yeniden bağla.');
     $k = kanalim($b['kanal']);
-    $don = !empty($b['kur']) ? 'index.php?s=kur&kanal=' . $k['id'] . '&adim=' . ($_GET['error'] ?? '' ? 'bagla' : 'film') : ($b['geri'] ? 'index.php?s=video&id=' . $b['geri'] : 'index.php?s=kanal&id=' . $k['id']);
+    $don = !empty($b['kur']) ? 'index.php?s=' . $b['kur'] . '&kanal=' . $k['id'] . '&adim=' . ($_GET['error'] ?? '' ? 'bagla' : 'film') : ($b['geri'] ? 'index.php?s=video&id=' . $b['geri'] : 'index.php?s=kanal&id=' . $k['id']);
     $olmadi = function (string $m) use ($don): never { $_SESSION['hata'] = $m; git(str_replace('&adim=film', '&adim=bagla', $don)); };
     $kod = $_GET['code'] ?? '';
     if (!is_string($kod) || $kod === '') $olmadi('Google\'da izin verilmedi, kanal bağlanmadı.');
