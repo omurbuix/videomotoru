@@ -6,7 +6,7 @@ function islem_calistir(string $ad): never
 {
     csrf_kontrol();
     if (!in_array($ad, ['giris', 'kayit'], true) && !ben()) throw new Hata('Oturumun kapanmış. Tekrar giriş yap.', 401);
-    if (in_array($ad, ['kullanici_ekle', 'kullanici_duzenle', 'kullanici_sil', 'sistem_ayar', 'yt_anahtar'], true) && !ben()['yonetici']) throw new Hata('Bu işlem için yetkin yok.', 403);
+    if (in_array($ad, ['kullanici_ekle', 'kullanici_duzenle', 'kullanici_sil', 'sistem_ayar', 'yt_anahtar', 'yt_istemci'], true) && !ben()['yonetici']) throw new Hata('Bu işlem için yetkin yok.', 403);
     $f = 'i_' . $ad;
     if (!preg_match('/^[a-z_]+$/', $ad) || !function_exists($f)) throw new Hata('Bilinmeyen işlem.');
     $f();
@@ -135,7 +135,8 @@ function i_kanal_kaydet(): void
         $eski = kanalim($id);
         sorgu('UPDATE kanallar SET ad=?, link=?, notlar=? WHERE id=?', [...$v, $id]);
         if ($eski['link'] !== $v[1]) {
-            sorgu("UPDATE kanallar SET yt_id='', yt_tam=0, yt_resim='', yt_hata='', yt_zaman=NULL, abone=NULL, izlenme=NULL WHERE id=?", [$id]);
+            yt_izni_birak($eski['yt_yetki']);
+            sorgu("UPDATE kanallar SET yt_id='', yt_yetki='', yt_erisim='', yt_erisim_son=0, yt_tam=0, yt_resim='', yt_hata='', yt_zaman=NULL, abone=NULL, izlenme=NULL WHERE id=?", [$id]);
             sorgu('DELETE FROM kanal_gun WHERE kanal_id=?', [$id]);
             sorgu('DELETE FROM yt_atla WHERE kanal_id=?', [$id]);
         }
@@ -149,6 +150,7 @@ function i_kanal_sil(): void
 {
     $k = kanalim((int)($_POST['id'] ?? 0));
     $v = sorgu('SELECT * FROM videolar WHERE kanal_id=?', [$k['id']])->fetchAll();
+    yt_izni_birak($k['yt_yetki']);
     sorgu('DELETE FROM kanallar WHERE id=?', [$k['id']]);
     array_map('video_dosyalarini_sil', $v);
     git('index.php', 'Kanal ve videoları silindi.');

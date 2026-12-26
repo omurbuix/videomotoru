@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
-foreach (['cekirdek', 'sema', 'youtube', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'sema', 'youtube', 'gonder', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('X-Robots-Tag: noindex, nofollow');
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://*.ggpht.com https://*.googleusercontent.com https://i.ytimg.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; form-action 'self'; base-uri 'none'");
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://*.ggpht.com https://*.googleusercontent.com https://i.ytimg.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; form-action 'self' https://accounts.google.com; base-uri 'none'");
 
 $json = isset($_SERVER['HTTP_X_CSRF']);
 try {
@@ -30,6 +30,8 @@ try {
         'medya' => medya_gonder(),
         'ara' => s_ara(),
         'hesap' => s_hesap(),
+        'yt-donus' => s_yt_donus(),
+        'yardim-gonder' => ben()['yonetici'] ? s_yardim_gonder() : s_kanallar(),
         'yardim' => ben()['yonetici'] ? s_yardim() : s_kanallar(),
         'kullanicilar' => ben()['yonetici'] ? s_kullanicilar() : s_kanallar(),
         default => s_kanallar(),

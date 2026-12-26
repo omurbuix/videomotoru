@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 2;
+const SEMA = 3;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -25,6 +25,15 @@ function semayi_guncelle(): void
                 FOREIGN KEY (kanal_id) REFERENCES kanallar(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
             db()->exec('UPDATE kanallar SET yt_zaman=NULL'); // Eklenmiş kanalların videoları ilk açılışta gelsin
             sistem_yaz('sema', '2');
+        }
+        if ((int)sistem('sema', '1') < 3) {
+            sutun_ekle('kanallar', 'yt_yetki', "VARCHAR(1500) NOT NULL DEFAULT ''");
+            sutun_ekle('kanallar', 'yt_erisim', "VARCHAR(3000) NOT NULL DEFAULT ''");
+            sutun_ekle('kanallar', 'yt_erisim_son', 'BIGINT NOT NULL DEFAULT 0');
+            db()->exec("CREATE TABLE IF NOT EXISTS yt_gonderim (video_id INT PRIMARY KEY, oturum TEXT NOT NULL, dosya VARCHAR(60) NOT NULL, toplam BIGINT NOT NULL, konum BIGINT NOT NULL,
+                gizlilik VARCHAR(10) NOT NULL, yayin DATETIME NULL, uyari VARCHAR(300) NOT NULL DEFAULT '', zaman DATETIME NOT NULL,
+                FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            sistem_yaz('sema', '3');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");

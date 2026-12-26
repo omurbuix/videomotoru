@@ -76,6 +76,10 @@ try {
   if (m) $('main').prepend(Object.assign(document.createElement('p'), { className: 'bildirim b-mesaj', textContent: m }));
 } catch { /* depolama kapalı */ }
 
+document.querySelectorAll('[data-kopya]').forEach(b => b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(b.dataset.kopya); b.textContent = 'Kopyalandı'; } catch { b.textContent = 'Elle seçip kopyala'; }
+}));
+
 /* ---------- Tema ve renk ---------- */
 $('[data-tema-dugme]')?.addEventListener('click', () => {
   const k = document.documentElement, koyu = k.dataset.tema !== 'koyu';
@@ -397,7 +401,68 @@ if (sayfa) {
   birak.addEventListener('dragover', () => birak.classList.add('ustunde'));
   birak.addEventListener('dragleave', () => birak.classList.remove('ustunde'));
   birak.addEventListener('drop', e => { birak.classList.remove('ustunde'); dosyaSec(e.dataTransfer.files[0]); });
-  addEventListener('beforeunload', e => { if (kirli || yuk) e.preventDefault(); });
+  /* YouTube'a gönderme: dosyayı sunucu yollar, sayfa bölümleri sırayla ister */
+  let gidiyor = false, durdur = false;
+  const yt = $('#yt-panel'), ytForm = $('#yt-form');
+  const ytGonder = async () => {
+    if (gidiyor) return;
+    gidiyor = true;
+    $('#yt-hazir').hidden = $('#yt-tekrar').hidden = true;
+    $('#yt-ilerleme').hidden = false;
+    const yaz = (m, hata) => { $('#yt-bilgi').textContent = m; $('#yt-bilgi').className = hata ? 'hata' : ''; };
+    yaz('Bağlanıyor. Bitene kadar bu sayfayı açık tut.');
+    let t0 = 0, k0 = 0;
+    for (let deneme = 0; !durdur;) {
+      try {
+        const j = await gonder('yt_surdur', alanlar({ id: sayfa.dataset.id }));
+        deneme = 0;
+        if (j.bitti) { gidiyor = kirli = false; return location.reload(); }
+        const y = j.konum / j.toplam * 100, hiz = t0 ? (j.konum - k0) / ((performance.now() - t0) / 1000) : 0;
+        if (!t0) { t0 = performance.now(); k0 = j.konum; }
+        $('#yt-yuzde').textContent = '%' + Math.floor(y);
+        $('#yt-cubuk').value = y;
+        yaz(`${boyut(j.konum)} / ${boyut(j.toplam)}${hiz > 0 ? `, yaklaşık ${kalan((j.toplam - j.konum) / hiz)} kaldı` : ''}. Bitene kadar bu sayfayı açık tut.`);
+      } catch (h) {
+        if (durdur) break;
+        if ((h.gecici || h instanceof TypeError) && ++deneme <= 20) {
+          yaz('Bağlantı koptu, kendiliğinden tekrar deneniyor');
+          await new Promise(r => setTimeout(r, Math.min(30, 2 ** deneme) * 1000));
+        } else { yaz(h.message, true); $('#yt-tekrar').hidden = false; break; }
+      }
+    }
+    gidiyor = false;
+  };
+  if (yt) {
+    $('#yt-devam')?.addEventListener('click', ytGonder);
+    $('#yt-tekrar')?.addEventListener('click', () => location.reload());
+    yt.querySelectorAll('[data-yt-iptal]').forEach(b => b.addEventListener('click', async () => {
+      if (!await onayla('Gönderilen kısım silinecek, film YouTube\'a gitmeyecek.', 'Gönderimi iptal et')) return;
+      durdur = true;
+      b.disabled = true;
+      while (gidiyor) await new Promise(r => setTimeout(r, 200));
+      await gonder('yt_iptal', alanlar({ id: sayfa.dataset.id })).catch(() => {});
+      location.reload();
+    }));
+  }
+  if (ytForm) {
+    $('#yt-gizlilik').addEventListener('change', e => { $('#yt-zaman').hidden = e.target.value !== 'zamanla'; });
+    ytForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const d = $('.ana', ytForm);
+      d.disabled = true;
+      $('#yt-hata').textContent = '';
+      try {
+        if (kirli) await kaydet();
+        const f = new FormData(ytForm);
+        f.append('id', sayfa.dataset.id);
+        await gonder('yt_basla', f);
+        $('#yt-gonder').close();
+        ytGonder();
+      } catch (h) { $('#yt-hata').textContent = h.message; }
+      d.disabled = false;
+    });
+  }
+  addEventListener('beforeunload', e => { if (kirli || yuk || gidiyor) e.preventDefault(); });
 }
 
 /* ---------- Toplam izlenme sayacı ---------- */

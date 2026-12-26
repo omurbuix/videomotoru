@@ -409,3 +409,12 @@ td.s small{display:block;font-weight:550;font-size:.83rem}
   .yan nav a{flex:1 1 auto;min-width:0;padding:0 .3rem}
   .yan nav a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+
+.kopyala{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.8rem}
+.kopyala code{padding:.5rem .75rem;border-radius:10px;background:var(--ince);overflow-wrap:anywhere;font-size:.93rem}
+.e-alan{overflow-wrap:anywhere}
+#yt-panel progress{width:100%}
+#yt-hata:empty{display:none}
+#yt-panel h2+*{margin-top:.5rem}
+#yt-panel .dugmeler,#yt-panel>button,#yt-panel>.dugme,.panel.ic>p+.dugme{margin-top:.9rem}
+#yt-panel progress{margin:.5rem 0}

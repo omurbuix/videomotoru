@@ -49,6 +49,7 @@ function yt_dene(): string
 /** Verilen kanalların ve altlarındaki videoların sayılarını tazeler. */
 function yt_guncelle(array $kanallar): void
 {
+    yt_zamani_gelenler();
     if (!$kanallar || sistem('yt_anahtar') === '') return;
     $idler = array_column($kanallar, 'id');
     $yer = implode(',', array_fill(0, count($idler), '?'));

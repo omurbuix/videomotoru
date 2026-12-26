@@ -260,6 +260,10 @@ function kanal_dialog(?array $k = null): void
     <label>Notlar<textarea name="notlar" rows="3" maxlength="2000"><?= eski('kanal_kaydet', 'notlar', $k['notlar'] ?? '') ?></textarea></label>
     <div class="dugmeler sag"><button type="button" data-kapat>Vazgeç</button><button class="ana" name="islem" value="kanal_kaydet">Kanalı kaydet</button></div>
   </form>
+  <?php if ($k && yt_gonderim_acik()): ?><hr>
+  <form method="post" class="dosya-satir"><?= csrf() ?><input type="hidden" name="id" value="<?= $k['id'] ?>">
+    <p><b>YouTube'a gönderme</b><small><?= $k['yt_yetki'] !== '' ? 'Hesap bağlı' : 'Hesap bağlı değil' ?></small></p>
+    <?php if ($k['yt_yetki'] !== ''): ?><button name="islem" value="yt_ayir">Bağlantıyı kaldır</button><?php else: ?><button name="islem" value="yt_bagla">YouTube hesabını bağla</button><?php endif ?></form><?php endif ?>
 </dialog>
 <?php }
 function yt_uyari(): void
@@ -491,6 +495,50 @@ function yt_oynatici(array $v): void
 {
     if ($y = yt_video_id($v['link'])) echo '<iframe class="yt" src="https://www.youtube-nocookie.com/embed/' . $y . '" title="' . h($v['baslik']) . '" allow="fullscreen; picture-in-picture; encrypted-media" allowfullscreen loading="lazy"></iframe>';
 }
+function yt_gonder_paneli(array $v): void
+{
+    $g = satir('SELECT * FROM yt_gonderim WHERE video_id=?', [$v['id']]);
+    if ($v['link'] !== '') {
+        if (!$g) return; ?>
+    <section class="panel ic"><h2>YouTube'a gönderildi</h2>
+      <p class="soluk"><?= $g['gizlilik'] === 'zamanla' ? 'Yayın zamanı: ' . date('d.m.Y H:i', strtotime($g['yayin'])) : ['public' => 'Herkese açık yayınlandı.', 'unlisted' => 'Yalnızca linki bilenler görebilir.', 'private' => 'Gizli yüklendi, yalnızca sen görebilirsin.'][$g['gizlilik']] ?></p>
+      <?php if ($g['uyari']): ?><p class="bildirim b-hata"><?= h($g['uyari']) ?></p><?php endif ?>
+      <a class="dugme" href="<?= h($v['link']) ?>" target="_blank" rel="noopener"><?= ikon('dis') ?>YouTube'da aç</a></section>
+<?php   return;
+    }
+    if (!$v['dosya']) return;
+    $k = satir('SELECT * FROM kanallar WHERE id=?', [$v['kanal_id']]);
+    $yarim = $g && $g['oturum'] !== '' && $g['dosya'] === $v['dosya']; ?>
+    <section class="panel ic" id="yt-panel" <?= $yarim ? 'data-yarim' : '' ?>><h2>YouTube'a gönder</h2>
+    <?php if (!yt_gonderim_acik()): ?>
+      <p class="soluk"><?= ben()['yonetici'] ? 'Filmi buradan tek tuşla YouTube\'a göndermek için bir kerelik kurulum gerekiyor.' : 'Yönetici kurulumu tamamlayınca filmi buradan YouTube\'a gönderebileceksin.' ?></p>
+      <?php if (ben()['yonetici']): ?><a class="dugme" href="index.php?s=yardim-gonder">Resimli anlatımı aç</a><?php endif ?>
+    <?php elseif ($k['yt_yetki'] === ''): ?>
+      <p class="soluk"><?= h($k['ad']) ?> kanalının Google hesabıyla bir kere izin ver, sonra filmlerini buradan gönder.</p>
+      <button form="yt-bagla-f"><?= ikon('dis') ?>YouTube hesabını bağla</button>
+    <?php else: ?>
+      <div id="yt-hazir"><p class="soluk"><?= $yarim ? 'Gönderim %' . floor($g['konum'] / max(1, $g['toplam']) * 100) . ' noktasında yarım kaldı.' : 'Başlık, açıklama, etiketler ve kapak buradan alınır.' ?></p>
+        <div class="dugmeler"><button type="button" class="ana" <?= $yarim ? 'id="yt-devam"' : 'data-ac="yt-gonder"' ?>><?= $yarim ? 'Kaldığı yerden devam et' : 'YouTube\'a gönder' ?></button><?php if ($yarim): ?><button type="button" data-yt-iptal>Gönderimi iptal et</button><?php endif ?></div></div>
+      <div id="yt-ilerleme" hidden><p class="yuk-ust"><b>YouTube'a gönderiliyor</b><b id="yt-yuzde">%0</b></p><progress id="yt-cubuk" max="100" value="0" aria-label="YouTube'a gönderme ilerlemesi"></progress>
+        <p id="yt-bilgi" role="status"></p><div class="dugmeler"><button type="button" id="yt-tekrar" hidden>Tekrar dene</button><button type="button" data-yt-iptal>Gönderimi iptal et</button></div></div>
+    <?php endif ?></section>
+<?php }
+function yt_gonder_dialog(array $v): void
+{
+    if (!$v['dosya'] || $v['link'] !== '' || !yt_gonderim_acik()) return; ?>
+<form method="post" id="yt-bagla-f" hidden><?= csrf() ?><input type="hidden" name="islem" value="yt_bagla"><input type="hidden" name="id" value="<?= $v['kanal_id'] ?>"><input type="hidden" name="video" value="<?= $v['id'] ?>"></form>
+<dialog id="yt-gonder"><form class="form" id="yt-form">
+  <div><h2>YouTube'a gönder</h2><p class="soluk"><?= h($v['kanal_ad']) ?> kanalına, <?= boyut($v['boyut']) ?></p></div>
+  <label>Kimler görebilsin?<select name="gizlilik" id="yt-gizlilik"><option value="private">Gizli, yalnızca ben</option><option value="unlisted">Liste dışı, linki bilenler</option><option value="public">Herkese açık, hemen yayınla</option><option value="zamanla">Herkese açık, ileri tarihte</option></select></label>
+  <label id="yt-zaman" hidden>Yayın zamanı<input type="datetime-local" name="zaman" value="<?= h(($v['yayin_tarihi'] && $v['yayin_tarihi'] > date('Y-m-d') ? $v['yayin_tarihi'] : date('Y-m-d', time() + 86400)) . 'T18:00') ?>"></label>
+  <label>Çocuklara özel mi?<select name="cocuk" required><option value="">Seç</option><option value="1">Evet, çocuklar için yapıldı</option><option value="0">Hayır</option></select><small>YouTube bunu her videoda soruyor. Çocuklar için olanlarda yorumlar kapanır.</small></label>
+  <label>Kategori<select name="kategori"><?php foreach (YT_KATEGORILER as $a => $b): ?><option value="<?= $a ?>"><?= $b ?></option><?php endforeach ?></select></label>
+  <label class="onay"><input type="checkbox" name="yapay"> Gerçekçi görünen yapay zekâ görüntüsü ya da sesi var</label>
+  <label class="onay"><input type="checkbox" name="bildir" checked> Abonelere bildirim gitsin</label>
+  <p class="hata" id="yt-hata" role="alert"></p>
+  <div class="dugmeler sag"><button type="button" data-kapat>Vazgeç</button><button class="ana">Göndermeye başla</button></div>
+</form></dialog>
+<?php }
 /** Yöneticinin başkasının filmine salt okunur bakışı. */
 function s_video_izle(array $v): void
 {
@@ -569,6 +617,7 @@ function s_video(): void
         </div>
       </div>
     </section>
+    <?php if ($v['id']) yt_gonder_paneli($v) ?>
     <section class="panel ic">
       <h2>Kapak</h2>
       <span class="kare buyuk"><?= ikon('video') ?><img id="kapak" src="<?= h($kapak) ?>" alt="Kapak görseli" <?= $kapak ? '' : 'hidden' ?>></span>
@@ -578,7 +627,7 @@ function s_video(): void
 </div>
 <div id="kayit-cubuk" hidden><span>Kaydedilmemiş değişiklik var</span><button class="ana">Kaydet</button></div>
 </form>
-<?php if ($v['id']): ?>
+<?php if ($v['id']): yt_gonder_dialog($v); ?>
 <footer class="son"><p class="soluk">Silersen dosya da gider, YouTube'daki video kalır.</p>
 <form method="post" class="tehlike" data-onay="“<?= h($v['baslik']) ?>” ve dosyası bu panelden kalıcı olarak silinecek. YouTube'daki video etkilenmez." data-onay-dugme="Filmi sil">
   <?= csrf() ?><input type="hidden" name="islem" value="video_sil"><input type="hidden" name="id" value="<?= $v['id'] ?>"><button class="sil">Filmi sil</button>
@@ -636,6 +685,7 @@ function s_kullanicilar(): void
     <h2>YouTube bağlantısı</h2>
     <label>YouTube API anahtarı<input type="password" name="yt_anahtar" maxlength="200" autocomplete="new-password" placeholder="<?= sistem('yt_anahtar') !== '' ? 'Kayıtlı, değiştirmek için yenisini yapıştır' : 'Anahtarı buraya yapıştır' ?>"><small>Bütün kullanıcıların kanalları için tek anahtar yeter</small></label>
     <a class="dugme" href="index.php?s=yardim"><?= ikon('video') ?>Resimli anlatım: anahtar nasıl alınır?</a>
+    <a class="dugme" href="index.php?s=yardim-gonder"><?= ikon('yukle') ?>Panelden YouTube'a göndermeyi kur</a>
   </section>
   <section class="panel form ic">
     <h2>Üyelik</h2>
@@ -689,6 +739,42 @@ function s_ara(): never
 function ekran(string $ic): string
 {
     return '<div class="ekran" aria-hidden="true"><div class="ekran-ust"><i></i><i></i><i></i><span>console.cloud.google.com</span></div><div class="ekran-ic">' . $ic . '</div></div>';
+}
+function s_yardim_gonder(): void
+{
+    $dis = fn(string $u, string $ad) => '<a class="dugme" href="' . $u . '" target="_blank" rel="noopener">' . $ad . ikon('dis') . '</a>';
+    $adres = yt_donus_adresi();
+    $adimlar = [
+        ['İzin ekranını hazırla', 'Üstte <b>film-deposu</b> projesinin seçili olduğuna bak ve <b>Başlayın</b>\'a (Get started) bas. Uygulama adına <b>Film Deposu</b> yaz, e-postanı seç. Kitle sorusunda <b>Harici</b>\'yi (External) işaretle ve bitir.',
+            $dis('https://console.cloud.google.com/auth/overview', 'İzin ekranı sayfası'),
+            '<div class="e-kart"><small>Uygulama adı</small><span class="e-alan bas"><em>1</em>Film Deposu</span><small>Kitle</small><span class="e-sec">Dahili</span><span class="e-sec dolu bas"><em>2</em>Harici</span><span class="e-dugme bas"><em>3</em>Oluştur</span></div>'],
+        ['Uygulamayı yayınla', '<b>Kitle</b> (Audience) sayfasında <b>Uygulamayı yayınla</b>\'ya (Publish app) bas. Bunu atlarsan Google izni 7 günde bir keser ve kanalları her hafta yeniden bağlaman gerekir.',
+            $dis('https://console.cloud.google.com/auth/audience', 'Kitle sayfası'),
+            '<div class="e-kart"><small>Yayınlanma durumu</small><b>Test</b><span class="e-dugme bas"><em>1</em>Uygulamayı yayınla</span></div>'],
+        ['İstemci oluştur', '<b>İstemci oluştur</b>\'a (Create client) bas, türünü <b>Web uygulaması</b> seç. <b>Yetkilendirilen yönlendirme URI\'leri</b> bölümüne aşağıdaki adresi aynen yapıştır ve <b>Oluştur</b>\'a bas.<span class="kopyala"><code>' . h($adres) . '</code><button type="button" data-kopya="' . h($adres) . '">Kopyala</button></span>',
+            $dis('https://console.cloud.google.com/auth/clients', 'İstemciler sayfası'),
+            '<div class="e-kart"><small>Uygulama türü</small><span class="e-alan bas"><em>1</em>Web uygulaması</span><small>Yetkilendirilen yönlendirme URI\'leri</small><span class="e-alan bas"><em>2</em>' . h($adres) . '</span><span class="e-dugme bas"><em>3</em>Oluştur</span></div>'],
+    ];
+    ust('YouTube\'a gönderme', 'kullanicilar', false, [['Yönetim', 'index.php?s=kullanicilar']]); ?>
+<div class="karsilama"><div><h1>YouTube'a gönderme</h1><p class="soluk">Filmler panelden kapağıyla birlikte YouTube'a gitsin diye bir kere yapılır. Önce <a href="index.php?s=yardim">API anahtarını</a> almış olman gerekir.</p></div>
+<?php if (yt_gonderim_acik()): ?><span class="rozet yayinda">Kurulu</span><?php endif ?></div>
+<ol class="adimlar">
+<?php foreach ($adimlar as $i => [$ad, $metin, $dugme, $cizim]): ?>
+  <li class="panel"><div class="adim-yazi"><span class="adim-no"><?= $i + 1 ?></span><h2><?= $ad ?></h2><p><?= $metin ?></p><?= $dugme ?></div><?= ekran($cizim) ?></li>
+<?php endforeach ?>
+  <li class="panel son-adim"><div class="adim-yazi"><span class="adim-no">4</span><h2>Buraya yapıştır</h2><p>Google'ın verdiği iki bilgiyi gir. Gizli anahtar burada şifreli saklanır, kimseyle paylaşma.</p></div>
+    <form method="post" class="form" autocomplete="off"><?= csrf() ?>
+      <label>İstemci kimliği<input name="yt_istemci" maxlength="200" placeholder="...apps.googleusercontent.com" value="<?= h(sistem('yt_istemci')) ?>" required></label>
+      <label>İstemci gizli anahtarı<input type="password" name="yt_gizli" maxlength="200" autocomplete="new-password" placeholder="GOCSPX-..." required></label>
+      <button class="ana" name="islem" value="yt_istemci">Kaydet</button>
+    </form></li>
+</ol>
+<section class="panel ic takilirsan"><h2>Sonra ne olacak?</h2>
+  <dl><dt>Kanalı bağla</dt><dd>Kanal sayfasında Düzenle'ye basıp "YouTube hesabını bağla"yı seç. Kanalın sahibi olan Google hesabıyla giriş yap, iki izni de işaretle.</dd>
+  <dt>"Google bu uygulamayı doğrulamadı" uyarısı</dt><dd>Uygulama sana ait olduğu için normaldir. Gelişmiş'e (Advanced), sonra "Film Deposu uygulamasına git"e bas.</dd>
+  <dt>"redirect_uri_mismatch" hatası</dt><dd>3. adımdaki adres eksik ya da farklı yapıştırılmıştır.</dd></dl>
+  <p class="soluk">Resimler sadeleştirilmiş çizimdir. Google ekranlarının yeri ve adı biraz farklı olabilir.</p></section>
+<?php alt();
 }
 function s_yardim(): void
 {

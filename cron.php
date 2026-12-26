@@ -2,7 +2,7 @@
 // Zamanlanmış görev: YouTube sayılarını, yeni videoları ve kapakları tazeler. Yalnızca komut satırından çalışır.
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-foreach (['cekirdek', 'sema', 'youtube'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'sema', 'youtube', 'gonder'] as $d) require __DIR__ . "/inc/$d.php";
 semayi_guncelle();
 $l = sorgu('SELECT * FROM kanallar WHERE yt_zaman IS NULL OR yt_zaman < NOW() - INTERVAL ' . YT_BAYAT . ' SECOND')->fetchAll();
 foreach (array_chunk($l, 50) as $grup) yt_guncelle($grup);
