@@ -27,6 +27,7 @@ const IKONLAR = [
     'roket' => '<path d="M5 15c-1 1-1.500 4-1.500 4s3-.5 4-1.500M9 15l-3-3c1.500-5 5.500-8.500 13-8.500C19 11 15.500 15 10.500 16.500zM13.500 9.500h.01"/>',
     'onay' => '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 12.300l2.400 2.400 4.700-5"/>',
     'ileri' => '<path d="M9.500 5L16 12l-6.500 7"/>',
+    'zil' => '<path d="M6.500 10a5.500 5.500 0 0 1 11 0c0 4.500 2 6 2 6h-15s2-1.500 2-6z"/><path d="M10 19a2.200 2.200 0 0 0 4 0"/>',
     'liste' => '<rect x="3.500" y="4.500" width="17" height="6" rx="1.800"/><rect x="3.500" y="13.500" width="17" height="6" rx="1.800"/><path d="M7 7.500h.01M7 16.500h.01"/>',
     'oynat' => '<circle cx="12" cy="12" r="8.500"/><path d="M10.300 9l4.700 3-4.700 3z"/>',
     'geri' => '<path d="M14.500 5L8 12l6.500 7"/>',
@@ -60,7 +61,7 @@ function logo(int $b = 34): string { return '<svg class="logo-cizim" viewBox="0 
 /** @param array $yol Üst çubuktaki konum: [[ad, adres], ...] */
 function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yol = []): void
 {
-    $k = ben();
+    $k = ($GLOBALS['KAPI'] ?? false) ? null : ben();
     if ($k) $kanallar = sorgu('SELECT k.*, (SELECT COUNT(*) FROM videolar v WHERE v.kanal_id=k.id) adet FROM kanallar k WHERE k.kullanici_id=? ORDER BY k.ad', [$k['id']])->fetchAll();
     $bayat = $tazele && sistem('yt_anahtar') !== '' && deger('SELECT COUNT(*) FROM kanallar WHERE kullanici_id=? AND (yt_zaman IS NULL OR yt_zaman < NOW() - INTERVAL ' . YT_BAYAT . ' SECOND)', [$k['id']]);
     $m = fn(string $ad) => $aktif === $ad ? 'aria-current="page"' : '';
@@ -76,7 +77,8 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
 <link rel="icon" href="assets/ikon.svg">
 <script src="<?= $s('tema.js') ?>"></script>
 <link rel="stylesheet" href="<?= $s('stil.css') ?>">
-<script src="<?= $s('uygulama.js') ?>" defer></script>
+<?php if (($_GET['s'] ?? '') === 'dogrulama'): ?><script src="<?= $s('qrcode.js') ?>" defer></script>
+<?php endif ?><script src="<?= $s('uygulama.js') ?>" defer></script>
 </head>
 <body class="<?= $k ? 'icerde' : 'disarda' ?>" <?= $bayat ? 'data-bayat' : '' ?>>
 <?php if ($k):
@@ -98,6 +100,7 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
   <nav class="yol" aria-label="Konum"><a class="site" href="index.php"><?= h(ayar('site_adi')) ?></a><?php foreach ($yol as [$ad, $url]) echo '<i aria-hidden="true">/</i><a href="' . h($url) . '">' . h($ad) . '</a>' ?><i aria-hidden="true">/</i><b><?= h($baslik) ?></b></nav>
   <button class="arama" data-palet><?= ikon('ara') ?><span>Film ya da kanal ara</span><kbd>Ctrl K</kbd></button>
   <?php if ($aktif === '' || $aktif[0] !== 'k' || !is_numeric(substr($aktif, 1))): ?><button class="ana" data-ac="ekle"><?= ikon('arti') ?><span>Film ekle</span></button><?php endif ?>
+  <?php $yeni = okunmamis(); ?><a class="simge zil" href="index.php?s=bildirimler" aria-label="Bildirimler<?= $yeni ? ", $yeni yeni" : '' ?>" title="Bildirimler"><?= ikon('zil') ?><?php if ($yeni): ?><i><?= min(99, $yeni) ?></i><?php endif ?></a>
   <button class="simge" data-tema-dugme aria-label="Açık ya da koyu tema" title="Açık ya da koyu tema"><?= ikon('ay') ?></button>
   <a class="kisi" href="index.php?s=hesap" aria-label="Hesabım" title="<?= h($k['ad']) ?>"><?= avatar($k) ?></a>
 </header>
@@ -115,7 +118,7 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
         unset($_SESSION[$t]);
     }
 }
-function alt(): void { echo '</main>' . (ben() ? '</div>' : '') . "\n</body>\n</html>"; }
+function alt(): void { echo '</main>' . (ben() && !($GLOBALS['KAPI'] ?? false) ? '</div>' : '') . "\n</body>\n</html>"; }
 
 /* ---------- Giriş ---------- */
 
@@ -683,6 +686,7 @@ function s_hesap(): void
   <label>Yeni şifre<input type="password" name="yeni" minlength="8" autocomplete="new-password"><small>Değiştirmeyeceksen boş bırak</small></label>
   <div class="dugmeler sag"><button class="ana" name="islem" value="hesap">Kaydet</button></div>
 </form>
+<?php hesap_guvenlik($k) ?>
 <form method="post"><?= csrf() ?><button name="islem" value="cikis"><?= ikon('cikis') ?>Çıkış yap</button></form>
 <?php alt();
 }
@@ -723,6 +727,7 @@ function s_kullanicilar(): void
   </section>
   <div class="dugmeler sag"><button class="ana" name="islem" value="sistem_ayar">Ayarları kaydet</button></div>
 </form>
+<?php yonetim_iletisim() ?>
 <?php foreach ($l as $u): $kendim = $u['id'] === ben()['id']; ?>
 <dialog id="k-<?= $u['id'] ?>">
   <form method="post" class="form" id="kf-<?= $u['id'] ?>"><?= csrf() ?><input type="hidden" name="id" value="<?= $u['id'] ?>">
@@ -734,6 +739,7 @@ function s_kullanicilar(): void
     <div class="dugmeler sag"><button type="button" data-kapat>Vazgeç</button><button class="ana" name="islem" value="kullanici_duzenle">Kaydet</button></div>
   </form>
   <?php if (!$kendim): ?><hr>
+  <?php if (iki_var($u)): ?><form method="post" data-onay="<?= h($u['ad']) ?> bir sonraki girişinde doğrulamayı yeniden kuracak. Bunu yalnızca telefonunu kaybettiğinden eminsen yap." data-onay-dugme="Doğrulamayı sıfırla"><?= csrf() ?><input type="hidden" name="islem" value="iki_sifirla"><input type="hidden" name="id" value="<?= $u['id'] ?>"><button>Giriş doğrulamasını sıfırla</button></form><?php endif ?>
   <form method="post" data-onay="<?= h($u['ad']) ?> ve <?= $u['video'] ?> videosu kalıcı olarak silinecek. Geri alınamaz." data-onay-dugme="Kullanıcıyı sil"><?= csrf() ?><input type="hidden" name="islem" value="kullanici_sil"><input type="hidden" name="id" value="<?= $u['id'] ?>"><button class="sil">Kullanıcıyı sil</button></form>
   <?php endif ?>
 </dialog>

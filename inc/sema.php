@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 4;
+const SEMA = 5;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -47,6 +47,20 @@ function semayi_guncelle(): void
                 sutun_ekle($t, 'ort_yuzde', 'DECIMAL(6,2) NULL');
             }
             sistem_yaz('sema', '4');
+        }
+        if ((int)sistem('sema', '1') < 5) {
+            sutun_ekle('kullanicilar', 'iki_sir', "VARCHAR(300) NOT NULL DEFAULT ''");
+            sutun_ekle('kullanicilar', 'iki_son', 'BIGINT NOT NULL DEFAULT 0');
+            sutun_ekle('kullanicilar', 'iki_yedek', 'TEXT NULL');
+            sutun_ekle('kullanicilar', 'tg_id', "VARCHAR(30) NOT NULL DEFAULT ''");
+            sutun_ekle('kullanicilar', 'bildirim_posta', 'TINYINT NOT NULL DEFAULT 1');
+            sutun_ekle('kullanicilar', 'bildirim_tg', 'TINYINT NOT NULL DEFAULT 1');
+            db()->exec('CREATE TABLE IF NOT EXISTS tg_anahtar (anahtar CHAR(64) PRIMARY KEY, kullanici_id INT NOT NULL, son DATETIME NOT NULL,
+                FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+            db()->exec("CREATE TABLE IF NOT EXISTS bildirimler (id INT AUTO_INCREMENT PRIMARY KEY, kullanici_id INT NOT NULL, anahtar VARCHAR(100) NOT NULL, baslik VARCHAR(250) NOT NULL, metin TEXT NOT NULL,
+                url VARCHAR(200) NOT NULL, zaman DATETIME NOT NULL, okundu TINYINT NOT NULL DEFAULT 0, posta TINYINT NOT NULL DEFAULT 0, tg TINYINT NOT NULL DEFAULT 0, deneme TINYINT NOT NULL DEFAULT 0,
+                UNIQUE KEY (kullanici_id, anahtar), FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            sistem_yaz('sema', '5');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");

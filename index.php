@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-foreach (['cekirdek', 'sema', 'youtube', 'gonder', 'kazanc', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -20,10 +20,23 @@ try {
     $s = is_string($_GET['s'] ?? null) ? $_GET['s'] : '';
     if (!ben()) {
         if ($s === 'medya') { http_response_code(403); exit; }
+        if ($b = iki_bekleyen()) { s_iki_giris($b); exit; }
         $s === 'kayit' && sistem('kayit_acik') === '1' ? s_kayit() : s_giris();
         exit;
     }
+    if (iki_eksik()) {
+        // Doğrulama kurulmadan hiçbir sayfa ve dosya açılmaz.
+        if (in_array($s, ['medya', 'ara'], true)) { http_response_code(403); exit; }
+        match ($s) { 'dogrulama' => s_dogrulama(), 'telegram' => s_telegram(), default => s_iki_sec() };
+        exit;
+    }
+    if (iki_var(ben()) && ben()['iki_yedek'] === null && !in_array($s, ['medya', 'ara'], true)) { s_yedek(); exit; }
+    if (PHP_SAPI !== 'cli' && sistem('site_adresi') !== site_adresi() && ben()['yonetici']) sistem_yaz('site_adresi', site_adresi());
     match ($s) {
+        'dogrulama' => s_dogrulama(),
+        'telegram' => s_telegram(),
+        'yedek' => s_yedek(),
+        'bildirimler' => s_bildirimler(),
         'kanal' => s_kanal(kanal_oku((int)($_GET['id'] ?? 0))),
         'kanallar' => ben()['yonetici'] ? s_tum_kanallar() : s_kanallar(),
         'video' => s_video(),

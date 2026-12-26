@@ -476,3 +476,18 @@ if (sayac && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   };
   requestAnimationFrame(kare);
 }
+
+/* ---------- Giriş doğrulaması ---------- */
+const qr = $('[data-qr]');
+if (qr && typeof qrcode === 'function') {
+  const q = qrcode(0, 'M');
+  q.addData(qr.dataset.qr);
+  q.make();
+  qr.append(Object.assign(document.createElement('img'), { src: q.createDataURL(6, 12), alt: 'Doğrulama uygulamasıyla okutulacak kare kod' }));
+}
+if ($('[data-tg-bekle]')) {
+  const bak = setInterval(async () => {
+    if (document.hidden) return;
+    try { if ((await gonder('tg_durum', alanlar({}))).bagli) { clearInterval(bak); location.href = 'index.php?s=hesap'; } } catch { /* bir sonraki denemede bakılır */ }
+  }, 3000);
+}

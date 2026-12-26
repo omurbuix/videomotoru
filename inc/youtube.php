@@ -84,6 +84,7 @@ function yt_guncelle(array $kanallar): void
                 }
             }
         }
+        foreach (sorgu("SELECT * FROM kanallar WHERE yt_id<>'' AND id IN ($yer)", $idler)->fetchAll() as $k) bildirim_tara($k);
     } catch (Hata $e) {
         sorgu("UPDATE kanallar SET yt_hata=? WHERE id IN ($yer)", [$e->getMessage(), ...$idler]);
     }

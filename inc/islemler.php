@@ -5,8 +5,9 @@ declare(strict_types=1);
 function islem_calistir(string $ad): never
 {
     csrf_kontrol();
-    if (!in_array($ad, ['giris', 'kayit'], true) && !ben()) throw new Hata('Oturumun kapanmış. Tekrar giriş yap.', 401);
-    if (in_array($ad, ['kullanici_ekle', 'kullanici_duzenle', 'kullanici_sil', 'sistem_ayar', 'yt_anahtar', 'yt_istemci'], true) && !ben()['yonetici']) throw new Hata('Bu işlem için yetkin yok.', 403);
+    if (!in_array($ad, ['giris', 'kayit', 'iki_giris', 'iki_yolla', 'iki_vazgec'], true) && !ben()) throw new Hata('Oturumun kapanmış. Tekrar giriş yap.', 401);
+    if (in_array($ad, ['kullanici_ekle', 'kullanici_duzenle', 'kullanici_sil', 'sistem_ayar', 'yt_anahtar', 'yt_istemci', 'telegram', 'posta_ayar', 'guvenlik_ayar', 'iki_sifirla'], true) && !ben()['yonetici']) throw new Hata('Bu işlem için yetkin yok.', 403);
+    if (ben() && iki_eksik() && !in_array($ad, ['cikis', 'iki_basla', 'iki_kur', 'tg_anahtar', 'tg_durum'], true)) throw new Hata('Önce giriş doğrulamasını kur.', 403);
     $f = 'i_' . $ad;
     if (!preg_match('/^[a-z_]+$/', $ad) || !function_exists($f)) throw new Hata('Bilinmeyen işlem.');
     $f();
@@ -51,8 +52,7 @@ function i_giris(): void
     $tamam = password_verify($s, $k['sifre'] ?? '$2y$10$' . str_repeat('a', 53));
     if (!$k || !$tamam) { deneme_yaz('giris'); throw new Hata('E-posta ya da şifre yanlış.'); }
     if (!$k['aktif']) throw new Hata('Hesabın kapatılmış. Yöneticiyle görüş.');
-    giris_yap($k);
-    git('index.php');
+    giris_ikinci($k);
 }
 function i_kayit(): void
 {
@@ -165,6 +165,7 @@ function i_istatistik(): void
     session_write_close();
     set_time_limit(180);
     if (!isset($_POST['kapak'])) yt_guncelle($l);
+    bildirim_yolla(5);
     json(['tamam' => true, 'adet' => count($l), 'kapak' => $benim ? yt_kapak_al($benim) : 0]);
 }
 

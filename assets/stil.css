@@ -434,3 +434,19 @@ td.s small{display:block;font-weight:550;font-size:.83rem}
 .pkc progress.dolu::-moz-progress-bar{background:#1d9a5b}
 .yol-son{padding:1.1rem 1.25rem 1.2rem}
 @media (max-width:480px){.yol-iki{grid-template-columns:minmax(0,1fr)}}
+
+/* Doğrulama ve bildirimler */
+.kod{font-size:1.5rem;letter-spacing:.18em;text-align:center;font-variant-numeric:tabular-nums;text-transform:uppercase}
+.qr{display:grid;justify-items:center;margin:1.1rem 0}
+.qr img{width:220px;max-width:100%;height:auto;border-radius:14px;image-rendering:pixelated;background:#fff}
+.kapi details{margin-bottom:1rem}
+.kapi summary{cursor:pointer;color:var(--soluk)}
+.sir{display:block;padding:.75rem;margin-top:.5rem;border-radius:10px;background:var(--ince);text-align:center;font-size:1.1rem;letter-spacing:.06em;overflow-wrap:anywhere;user-select:all}
+.yedekler{list-style:none;margin:1.1rem 0;padding:.9rem;border-radius:12px;background:var(--ince);display:grid;grid-template-columns:1fr 1fr;gap:.55rem;text-align:center}
+.yedekler code{font-size:1.02rem;letter-spacing:.03em}
+.yalin{background:none;border:0;box-shadow:none;color:var(--soluk)}
+.kapi .form+.form{margin-top:.75rem}
+.zil{position:relative}
+.zil i{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--vurgu);color:#fff;font:600 11px/18px inherit;font-size:11px;line-height:18px;font-style:normal;text-align:center}
+.bildirimler small{display:block;margin-top:.15rem}
+.yeni{font-style:normal;font-size:.8rem;color:var(--vurgu);margin-left:.35rem}

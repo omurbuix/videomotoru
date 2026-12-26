@@ -137,6 +137,7 @@ function yt_erisim(int $kanal): string
     }
     if (($j['error'] ?? '') === 'invalid_grant') {
         sorgu("UPDATE kanallar SET yt_yetki='', yt_erisim='', yt_erisim_son=0 WHERE id=?", [$kanal]);
+        bildir($k['kullanici_id'], 'izin-' . $kanal . '-' . date('Y-m-d'), $k['ad'] . ': YouTube bağlantısı koptu', 'Google izni sona ermiş. Kanal sayfasında Düzenle\'den hesabını yeniden bağla.', 'index.php?s=kanal&id=' . $kanal);
         throw new Hata('YouTube izninin süresi dolmuş. Kanalı yeniden bağla.');
     }
     throw new Hata('Google\'a ulaşılamadı.', 503);
@@ -241,6 +242,9 @@ function yt_gonder_bitir(array $v, array $g, string $yt): array
         if ($d !== 200) $uyari = $d === 403 ? 'Video gitti ama kapak kabul edilmedi. Kanalın youtube.com/verify adresinden telefonla doğrulanması gerekiyor olabilir.' : 'Video gitti ama kapak gönderilemedi. Kapağı YouTube Studio\'dan ekle.';
         if ($uyari) sorgu('UPDATE yt_gonderim SET uyari=? WHERE video_id=?', [$uyari, $v['id']]);
     }
+    $kid = (int)deger('SELECT kullanici_id FROM kanallar WHERE id=?', [$v['kanal_id']]);
+    bildir($kid, 'gitti-' . $yt, '“' . $v['baslik'] . '” YouTube\'a gönderildi', ($g['gizlilik'] === 'zamanla' ? 'Yayın zamanı: ' . date('d.m.Y H:i', strtotime($g['yayin'])) . '. ' : '') . ($uyari ?: $link), 'index.php?s=video&id=' . $v['id']);
+    bildirim_yolla(5);
     return ['bitti' => true, 'link' => $link, 'uyari' => $uyari];
 }
 function i_yt_iptal(): never
