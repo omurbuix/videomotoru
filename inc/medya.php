@@ -1,10 +1,10 @@
 <?php
-// Video ve kapakları yalnızca sahibine gönderir; ileri sarma için Range destekler.
+// Video ve kapakları yalnızca sahibine ve yöneticiye gönderir; ileri sarma için Range destekler.
 declare(strict_types=1);
 
 function medya_gonder(): never
 {
-    $v = videom((int)($_GET['id'] ?? 0));
+    $v = video_oku((int)($_GET['id'] ?? 0));
     session_write_close();
     $kapak = ($_GET['t'] ?? '') === 'kapak';
     $ad = $kapak ? $v['kapak'] : $v['dosya'];

@@ -41,6 +41,13 @@ async function gonder(islem, veri, ek = '') {
 }
 
 /* ---------- YouTube sayıları ---------- */
+// Kapaklar 40'arlı gelir; kalan varsa sunucudan istemeye devam edilir.
+const kapaklariAl = async j => {
+  for (let i = 0, onceki = Infinity; j.kapak > 0 && j.kapak < onceki && i < 60; i++) {
+    onceki = j.kapak;
+    j = await gonder('istatistik', alanlar({ kapak: 1 }));
+  }
+};
 const tazele = $('[data-tazele]');
 tazele?.addEventListener('click', async () => {
   const yazi = $('span', tazele);
@@ -48,14 +55,15 @@ tazele?.addEventListener('click', async () => {
   yazi.textContent = 'Güncelleniyor…';
   try {
     const j = await gonder('istatistik', alanlar({ elle: 1 }));
-    if (j.adet) return location.reload();
+    if (j.adet || j.kapak) { yazi.textContent = 'Kapaklar alınıyor…'; await kapaklariAl(j); return location.reload(); }
     yazi.textContent = 'Sayılar güncel';
   } catch (h) { yazi.textContent = h.message; }
   setTimeout(() => { tazele.disabled = false; yazi.textContent = 'Sayıları güncelle'; }, 4000);
 });
 if ('bayat' in document.body.dataset) {
   // Sayfa beklemez; sayılar gelince, kullanıcı bir pencerede yazmıyorsa yenilenir.
-  gonder('istatistik', alanlar({})).then(j => {
+  gonder('istatistik', alanlar({})).then(async j => {
+    await kapaklariAl(j);
     if (!j.adet || $('dialog[open]')) return;
     try { if ($('.b-mesaj')) sessionStorage.setItem('mesaj', $('.b-mesaj').textContent); } catch { /* mesaj bir kez görünmüş olur */ }
     location.reload();
@@ -390,4 +398,16 @@ if (sayfa) {
   birak.addEventListener('dragleave', () => birak.classList.remove('ustunde'));
   birak.addEventListener('drop', e => { birak.classList.remove('ustunde'); dosyaSec(e.dataTransfer.files[0]); });
   addEventListener('beforeunload', e => { if (kirli || yuk) e.preventDefault(); });
+}
+
+/* ---------- Toplam izlenme sayacı ---------- */
+const sayac = $('[data-say]');
+if (sayac && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const son = +sayac.dataset.say, t0 = performance.now(), sure = 1400;
+  const kare = t => {
+    const o = Math.min(1, (t - t0) / sure);
+    sayac.textContent = Math.round(son * (1 - (1 - o) ** 4)).toLocaleString('tr-TR');
+    if (o < 1) requestAnimationFrame(kare);
+  };
+  requestAnimationFrame(kare);
 }

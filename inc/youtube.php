@@ -21,7 +21,7 @@ function yt_video_id(string $l): string
     return preg_match("~youtu\.be/$k|[?&]v=$k|/(?:shorts|live|embed|video)/$k~", $l, $m) ? end($m) : '';
 }
 
-function yt_istek(string $uc, array $p): array
+function yt_istek(string $uc, array $p, bool $tam = false): array
 {
     $c = curl_init((ayar('yt_api') ?: 'https://www.googleapis.com/youtube/v3') . "/$uc?" . http_build_query($p));
     curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_TIMEOUT => 20,
@@ -30,14 +30,14 @@ function yt_istek(string $uc, array $p): array
     $kod = curl_getinfo($c, CURLINFO_RESPONSE_CODE);
     if ($g === false) throw new Hata('YouTube\'a bağlanılamadı.');
     $j = json_decode($g, true);
-    if ($kod === 200 && is_array($j)) return $j['items'] ?? [];
+    if ($kod === 200 && is_array($j)) return $tam ? $j : ($j['items'] ?? []);
     $neden = $j['error']['errors'][0]['reason'] ?? '';
     throw new Hata(match (true) {
         in_array($neden, ['quotaExceeded', 'dailyLimitExceeded', 'rateLimitExceeded'], true) => 'YouTube\'un günlük sorgu sınırı doldu, yarın devam eder.',
         $neden === 'accessNotConfigured' => 'Google projesinde "YouTube Data API v3" açılmamış.',
         $kod === 400 || $kod === 403 => 'YouTube API anahtarı kabul edilmedi.',
         default => "YouTube yanıt vermedi ($kod).",
-    });
+    }, $kod);
 }
 
 /** Kayıtlı anahtarı tek bir sorguyla dener; sorun varsa açıklamasını, yoksa boş metin döner. */
@@ -68,14 +68,19 @@ function yt_guncelle(array $kanallar): void
             $gelen = array_column(yt_istek('channels', ['part' => 'snippet,statistics', 'id' => implode(',', array_keys($grup)), 'maxResults' => 50]), null, 'id');
             foreach ($grup as $ytid => $kidler) yt_kanal_yaz($gelen[$ytid] ?? null, $kidler);
         }
+        foreach (sorgu("SELECT * FROM kanallar WHERE yt_id<>'' AND id IN ($yer)", $idler)->fetchAll() as $k) yt_aktar($k);
         $vid = [];
         foreach (sorgu("SELECT id, link FROM videolar WHERE link<>'' AND kanal_id IN ($yer)", $idler) as $v) $vid[yt_video_id($v['link'])][] = $v['id'];
         unset($vid['']);
         foreach (array_chunk($vid, 50, true) as $grup) {
-            $gelen = array_column(yt_istek('videos', ['part' => 'statistics', 'id' => implode(',', array_keys($grup)), 'maxResults' => 50]), 'statistics', 'id');
+            $gelen = array_column(yt_istek('videos', ['part' => 'statistics,contentDetails', 'id' => implode(',', array_keys($grup)), 'maxResults' => 50]), null, 'id');
             foreach ($grup as $ytid => $vidler) {
-                $s = $gelen[$ytid] ?? [];
-                foreach ($vidler as $i) sorgu('UPDATE videolar SET izlenme=?, begeni=?, yorum=? WHERE id=?', [$s['viewCount'] ?? null, $s['likeCount'] ?? null, $s['commentCount'] ?? null, $i]);
+                $s = $gelen[$ytid]['statistics'] ?? [];
+                $sure = yt_sure($gelen[$ytid]['contentDetails']['duration'] ?? '');
+                foreach ($vidler as $i) {
+                    sorgu('UPDATE videolar SET izlenme=?, begeni=?, yorum=?, sure=COALESCE(sure,?) WHERE id=?', [$s['viewCount'] ?? null, $s['likeCount'] ?? null, $s['commentCount'] ?? null, $sure, $i]);
+                    if (isset($s['viewCount'])) sorgu('REPLACE INTO video_gun (video_id,gun,izlenme) VALUES (?,CURDATE(),?)', [$i, $s['viewCount']]);
+                }
             }
         }
     } catch (Hata $e) {
@@ -92,4 +97,82 @@ function yt_kanal_yaz(?array $y, array $kidler): void
             [$y['id'], $y['snippet']['thumbnails']['medium']['url'] ?? $y['snippet']['thumbnails']['default']['url'] ?? '', $abone, $s['viewCount'] ?? null, $id]);
         sorgu('REPLACE INTO kanal_gun (kanal_id,gun,abone,izlenme) VALUES (?,CURDATE(),?,?)', [$id, $abone, $s['viewCount'] ?? null]);
     }
+}
+
+/** PT1H2M3S → saniye */
+function yt_sure(string $s): ?int
+{
+    if (!preg_match('/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/', $s, $m) || $s === '') return null;
+    return ((int)($m[1] ?? 0) * 86400 + (int)($m[2] ?? 0) * 3600 + (int)($m[3] ?? 0) * 60 + (int)($m[4] ?? 0)) ?: null;
+}
+
+/** Kanalın YouTube'daki herkese açık videolarını film olarak ekler. İlk seferde hepsine, sonra yalnızca yenilere bakar. */
+function yt_aktar(array $k): void
+{
+    $var = [];
+    foreach (sorgu("SELECT link FROM videolar WHERE kanal_id=? AND link<>''", [$k['id']]) as $v) $var[yt_video_id($v['link'])] = true;
+    foreach (sorgu('SELECT yt FROM yt_atla WHERE kanal_id=?', [$k['id']]) as $v) $var[$v['yt']] = true;
+    $liste = 'UU' . substr($k['yt_id'], 2); // Kanalın "yüklenenler" listesi
+    $yeni = [];
+    $sayfa = '';
+    for ($i = 0; $i < 40; $i++) {
+        try { $j = yt_istek('playlistItems', ['part' => 'snippet,contentDetails', 'playlistId' => $liste, 'maxResults' => 50, 'pageToken' => $sayfa], true); }
+        catch (Hata $e) {
+            if ($e->getCode() === 404) break; // Hiç video yok
+            throw $e;
+        }
+        $bilinen = false;
+        foreach ($j['items'] ?? [] as $o) {
+            $id = $o['contentDetails']['videoId'] ?? '';
+            if (!preg_match('/^[\w-]{11}$/', $id) || empty($o['contentDetails']['videoPublishedAt'])) continue; // Silinmiş ya da gizli
+            if (isset($var[$id])) { $bilinen = true; continue; }
+            $var[$id] = true;
+            $yeni[] = $o;
+        }
+        $sayfa = $j['nextPageToken'] ?? '';
+        if ($sayfa === '' || ($bilinen && $k['yt_tam'])) break;
+    }
+    usort($yeni, fn($a, $b) => strcmp($a['contentDetails']['videoPublishedAt'], $b['contentDetails']['videoPublishedAt']));
+    $sira = (int)deger('SELECT MAX(sira) FROM videolar WHERE kanal_id=?', [$k['id']]);
+    foreach ($yeni as $o) {
+        $s = $o['snippet'];
+        $t = $s['thumbnails'] ?? [];
+        $kapak = $t['maxres']['url'] ?? $t['standard']['url'] ?? $t['high']['url'] ?? $t['medium']['url'] ?? '';
+        $link = 'https://youtu.be/' . $o['contentDetails']['videoId'];
+        $baslik = mb_substr($s['title'], 0, 200);
+        $gun = (new DateTime($o['contentDetails']['videoPublishedAt']))->setTimezone(new DateTimeZone('Europe/Istanbul'))->format('Y-m-d');
+        // Aynı başlıklı, linki girilmemiş film varsa yenisi açılmaz, YouTube'daki ona bağlanır.
+        $es = satir("SELECT id FROM videolar WHERE kanal_id=? AND link='' AND baslik=? LIMIT 1", [$k['id'], $baslik]);
+        if ($es) sorgu("UPDATE videolar SET link=?, durum='yayinda', yayin_tarihi=?, yt_kapak=? WHERE id=?", [$link, $gun, $kapak, $es['id']]);
+        else sorgu("INSERT INTO videolar (kanal_id,sira,baslik,aciklama,etiketler,link,durum,yayin_tarihi,notlar,yt_kapak) VALUES (?,?,?,?,'',?,'yayinda',?,'',?)",
+            [$k['id'], ++$sira, $baslik, mb_substr($s['description'] ?? '', 0, 5000), $link, $gun, $kapak]);
+    }
+    if (!$k['yt_tam']) sorgu('UPDATE kanallar SET yt_tam=1 WHERE id=?', [$k['id']]);
+}
+
+/** YouTube kapaklarını sunucuya kopyalar. Tek seferde 40 tanesini alır, kalan sayısını döner. */
+function yt_kapak_al(array $kanallar): int
+{
+    $yer = implode(',', array_fill(0, count($kanallar), '?'));
+    $sart = "kapak='' AND yt_kapak<>'' AND kanal_id IN ($yer)";
+    $l = sorgu("SELECT id, yt_kapak FROM videolar WHERE $sart ORDER BY id DESC LIMIT 40", $kanallar)->fetchAll();
+    $m = curl_multi_init();
+    $is = [];
+    foreach ($l as $v) {
+        if (!preg_match('~^https://i\d?\.ytimg\.com/~', $v['yt_kapak'])) { sorgu("UPDATE videolar SET yt_kapak='' WHERE id=?", [$v['id']]); continue; }
+        $c = curl_init(ayar('yt_kapak_kok') ? ayar('yt_kapak_kok') . parse_url($v['yt_kapak'], PHP_URL_PATH) : $v['yt_kapak']);
+        curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_TIMEOUT => 20]);
+        curl_multi_add_handle($m, $c);
+        $is[] = [$v['id'], $c];
+    }
+    do { $s = curl_multi_exec($m, $calisan); if ($calisan) curl_multi_select($m, 1); } while ($calisan && $s === CURLM_OK);
+    foreach ($is as [$id, $c]) {
+        $g = (string)curl_multi_getcontent($c);
+        $b = strlen($g) > 100 && strlen($g) < 5242880 ? @getimagesizefromstring($g) : false;
+        $ad = bin2hex(random_bytes(16)) . '.jpg';
+        if ($b && $b[2] === IMAGETYPE_JPEG && file_put_contents(depo('kapak/' . $ad), $g) === strlen($g)) sorgu("UPDATE videolar SET kapak=?, yt_kapak='' WHERE id=? AND kapak=''", [$ad, $id]);
+        else sorgu("UPDATE videolar SET yt_kapak='' WHERE id=?", [$id]); // Alınamayan kapak YouTube'dan gösterilir
+        curl_multi_remove_handle($m, $c);
+    }
+    return $l ? (int)deger("SELECT COUNT(*) FROM videolar WHERE $sart", $kanallar) : 0;
 }

@@ -27,6 +27,8 @@ const IKONLAR = [
     'roket' => '<path d="M5 15c-1 1-1.500 4-1.500 4s3-.5 4-1.500M9 15l-3-3c1.500-5 5.500-8.500 13-8.500C19 11 15.500 15 10.500 16.500zM13.500 9.500h.01"/>',
     'onay' => '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 12.300l2.400 2.400 4.700-5"/>',
     'ileri' => '<path d="M9.500 5L16 12l-6.500 7"/>',
+    'liste' => '<rect x="3.500" y="4.500" width="17" height="6" rx="1.800"/><rect x="3.500" y="13.500" width="17" height="6" rx="1.800"/><path d="M7 7.500h.01M7 16.500h.01"/>',
+    'oynat' => '<circle cx="12" cy="12" r="8.500"/><path d="M10.300 9l4.700 3-4.700 3z"/>',
     'geri' => '<path d="M14.500 5L8 12l6.500 7"/>',
 ];
 function ikon(string $ad): string { return '<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true">' . IKONLAR[$ad] . '</svg>'; }
@@ -85,6 +87,7 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
   <a class="logo" href="index.php" aria-label="<?= h(ayar('site_adi')) ?>"><?= logo() ?></a>
   <nav aria-label="Ana menü"><?php
     $menu('index.php', 'Genel bakış', ikon('ev'), 'kanallar');
+    if ($k['yonetici']) $menu('index.php?s=kanallar', 'Tüm kanallar', ikon('liste'), 'tum');
     if ($k['yonetici']) $menu('index.php?s=kullanicilar', 'Yönetim', ikon('kisiler'), 'kullanicilar');
     $menu('index.php?s=hesap', 'Hesabım', ikon('kisi'), 'hesap'); ?></nav>
   <?php if ($kanallar): ?><nav class="yan-kanallar" aria-label="Kanallar"><?php foreach (array_slice($kanallar, 0, 7) as $c) $menu('index.php?s=kanal&id=' . $c['id'], $c['ad'], avatar($c), 'k' . $c['id']) ?></nav><?php endif ?>
@@ -208,8 +211,20 @@ function grafik(array $kanallar): void
 </section>
 <?php }
 
+/** Film başına son 7 gündeki izlenme artışı: [id => artış] */
+function video_artisi(array $idler): array
+{
+    if (!$idler) return [];
+    $o = [];
+    foreach (array_chunk($idler, 500) as $p) {
+        $yer = implode(',', array_fill(0, count($p), '?'));
+        foreach (sorgu("SELECT video_id, MAX(izlenme) - MIN(izlenme) x FROM video_gun WHERE gun >= CURDATE() - INTERVAL 7 DAY AND video_id IN ($yer) GROUP BY video_id", $p) as $g) $o[$g['video_id']] = (int)$g['x'];
+    }
+    return $o;
+}
 function video_tablosu(array $l, bool $kanalli = false): void
 {
+    $artis = video_artisi(array_column($l, 'id'));
     $b = fn(string $ad, string $sinif = '') => "<th scope=\"col\" class=\"$sinif\"><button>$ad</button></th>"; ?>
 <div class="tablo"><table>
   <thead><tr><?= $b('Film') . $b('Durum', 'd-durum') . $b('İzlenme', 's') . $b('Beğeni', 's d-ek') . $b('Yorum', 's d-ek') . $b('Yayın tarihi', 'd-ek') ?><th scope="col" class="d-is"><span class="gizli">İşlemler</span></th></tr></thead>
@@ -219,9 +234,9 @@ function video_tablosu(array $l, bool $kanalli = false): void
     <td data-d="<?= $v['sira'] ?>"><div class="v">
       <a class="kare" href="<?= $s ?>" tabindex="-1" aria-hidden="true"><?= $u ? '<img src="' . h($u) . '" alt="" loading="lazy">' : ikon('video') ?><?php if ($v['sure']): ?><span><?= sure($v['sure']) ?></span><?php endif ?></a>
       <div><a class="ad" href="<?= $s ?>"><?= h($v['baslik']) ?></a>
-      <p class="soluk"><?= $kanalli ? h($v['kanal_ad']) : 'Film ' . $v['sira'] ?><span class="nokta"></span><?= $v['dosya'] ? boyut($v['boyut']) : '<span class="eksik">' . ($v['yuk_boyut'] ? 'Yükleme yarım kaldı' : 'Dosya yok') . '</span>' ?></p></div></div></td>
+      <p class="soluk"><?= $kanalli ? h($v['kanal_ad']) : 'Film ' . $v['sira'] ?><span class="nokta"></span><?= $v['dosya'] ? boyut($v['boyut']) : ($v['yuk_boyut'] ? '<span class="eksik">Yükleme yarım kaldı</span>' : ($v['link'] ? "YouTube'da" : '<span class="eksik">Dosya yok</span>')) ?></p></div></div></td>
     <td class="d-durum" data-d="<?= $v['durum'] ?>"><?= rozet($v['durum']) ?></td>
-    <td class="s" data-d="<?= $v['izlenme'] ?? -1 ?>"><?= sayi($v['izlenme']) ?></td>
+    <td class="s" data-d="<?= $v['izlenme'] ?? -1 ?>"><?= sayi($v['izlenme']) ?><?php if (!empty($artis[$v['id']])): ?><small class="arti" title="Son 7 günde">+<?= kisa($artis[$v['id']]) ?></small><?php endif ?></td>
     <td class="s d-ek" data-d="<?= $v['begeni'] ?? -1 ?>"><?= sayi($v['begeni']) ?></td>
     <td class="s d-ek" data-d="<?= $v['yorum'] ?? -1 ?>"><?= sayi($v['yorum']) ?></td>
     <td class="d-ek" data-d="<?= $v['yayin_tarihi'] ?>"><?= $v['yayin_tarihi'] ? date('d.m.Y', strtotime($v['yayin_tarihi'])) : '–' ?></td>
@@ -304,6 +319,66 @@ function bekleyenler(array $videolar): array
     return $l;
 }
 
+/** Paneldeki bütün kanalların toplamı. Aynı YouTube kanalı iki kişide varsa bir kez sayılır. */
+function topluluk(): void
+{
+    $t = satir("SELECT COUNT(*) kanal, SUM(x) izlenme FROM (SELECT MAX(izlenme) x FROM kanallar WHERE izlenme IS NOT NULL GROUP BY IF(yt_id='', CONCAT('k', id), yt_id)) q");
+    if (!$t || !$t['izlenme']) return;
+    $f = (int)deger("SELECT COUNT(*) FROM videolar WHERE durum='yayinda'"); ?>
+<section class="topluluk"><p><?= h(ayar('site_adi')) ?> kullananlar toplam</p><strong data-say="<?= (int)$t['izlenme'] ?>"><?= sayi($t['izlenme']) ?></strong><p>kez izlendi</p>
+<span><?= sayi($t['kanal']) ?> kanal, <?= sayi($f) ?> yayında film</span></section>
+<?php }
+/** Yatay çubuklu sıralama. Satır: [ad, değer, adres, kapak ya da ''] */
+function cubuklar(array $l, string $on = ''): void
+{
+    $enb = max(1, ...array_column($l, 1)); ?>
+<ol class="cubuklar"><?php foreach ($l as [$ad, $x, $url, $kapak]): ?>
+  <li><a href="<?= h($url) ?>"><?php if ($kapak !== null): ?><span class="kare"><?= $kapak ? '<img src="' . h($kapak) . '" alt="" loading="lazy">' : ikon('video') ?></span><?php endif ?><span class="cb"><span><b><?= h($ad) ?></b><em><?= $on . sayi($x) ?></em></span><i style="width:<?= max(1, round($x / $enb * 100, 1)) ?>%"></i></span></a></li>
+<?php endforeach ?></ol>
+<?php }
+function istatistikler(array $kanallar, array $videolar): void
+{
+    $film = fn(array $v, int $x) => [$v['baslik'], $x, 'index.php?s=video&id=' . $v['id'], kapak_url($v)];
+    $cok = array_filter($videolar, fn($v) => $v['izlenme'] > 0);
+    usort($cok, fn($a, $b) => $b['izlenme'] <=> $a['izlenme']);
+    $artis = array_filter(video_artisi(array_column($videolar, 'id')));
+    arsort($artis);
+    $id = array_column($videolar, null, 'id');
+    $pay = array_filter($kanallar, fn($k) => $k['izlenme'] > 0);
+    // Son 12 ayda yayınlanan film sayısı
+    $ay = [];
+    for ($i = 11; $i >= 0; $i--) $ay[date('Y-m', strtotime("first day of -$i month"))] = 0;
+    foreach ($videolar as $v) if ($v['durum'] === 'yayinda' && $v['yayin_tarihi'] && isset($ay[$a = substr($v['yayin_tarihi'], 0, 7)])) $ay[$a]++;
+    $kisa = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']; ?>
+<div class="dortlu">
+<?php if ($cok): ?><section class="panel"><div class="panel-ust"><div><h2>En çok izlenenler</h2><p class="soluk">Tüm zamanlar</p></div></div><?php cubuklar(array_map(fn($v) => $film($v, $v['izlenme']), array_slice($cok, 0, 5))) ?></section><?php endif ?>
+<?php if ($artis): ?><section class="panel"><div class="panel-ust"><div><h2>Bu hafta yükselenler</h2><p class="soluk">Son 7 günde kazandığı izlenme</p></div></div><?php cubuklar(array_map(fn($i) => $film($id[$i], $artis[$i]), array_slice(array_keys($artis), 0, 5)), '+') ?></section><?php endif ?>
+<?php if (count($pay) > 1): ?><section class="panel"><div class="panel-ust"><div><h2>Kanallara göre izlenme</h2><p class="soluk">Toplam izlenme</p></div></div><?php cubuklar(array_map(fn($k) => [$k['ad'], $k['izlenme'], 'index.php?s=kanal&id=' . $k['id'], null], array_slice($pay, 0, 8))) ?></section><?php endif ?>
+<?php if (array_sum($ay)): $enb = max($ay); ?><section class="panel"><div class="panel-ust"><div><h2>Yayın temposu</h2><p class="soluk">Son 12 ayda <?= array_sum($ay) ?> film yayınlandı</p></div></div>
+  <ul class="aylar"><?php foreach ($ay as $a => $x): $ad = $kisa[(int)substr($a, 5) - 1]; ?><li><b><?= $x ?: '' ?></b><i style="height:<?= $x ? max(4, round($x / $enb * 100)) : 0 ?>%"></i><span><?= $ad ?></span></li><?php endforeach ?></ul></section><?php endif ?>
+</div>
+<?php }
+
+/** Yönetici: bütün kullanıcıların kanalları. */
+function s_tum_kanallar(): void
+{
+    $l = sorgu('SELECT k.*, u.ad sahip, (SELECT COUNT(*) FROM videolar v WHERE v.kanal_id=k.id) adet FROM kanallar k JOIN kullanicilar u ON u.id=k.kullanici_id ORDER BY k.izlenme DESC, k.ad')->fetchAll();
+    $top = fn(string $a) => array_filter(array_column($l, $a), 'is_int') ? array_sum(array_column($l, $a)) : null;
+    ust('Tüm kanallar', 'tum'); ?>
+<div class="baslik"><div><h1>Tüm kanallar</h1><p class="soluk">Bütün kullanıcıların kanalları. Başkalarının kanallarını görürsün, değişikliği sahibi yapar.</p></div></div>
+<dl class="kutular"><?php kutu('goz', 'Toplam izlenme', sayi($top('izlenme'))); kutu('kisiler', 'Toplam abone', sayi($top('abone'))); kutu('liste', 'Kanal', (string)count($l)); kutu('video', 'Film', sayi(array_sum(array_column($l, 'adet')))) ?></dl>
+<?php if (!$l): ?><div class="panel bos"><?= ikon('liste') ?><h2>Henüz kanal yok</h2><p class="soluk">Kullanıcılar kanal ekledikçe burada görünür.</p></div><?php else: grafik($l); ?>
+<section class="panel"><div class="panel-ust arac"><h2>Kanallar</h2><label class="ara"><?= ikon('ara') ?><input type="search" id="ara" placeholder="Kanal ya da kullanıcı ara" aria-label="Kanal ya da kullanıcı ara"></label></div>
+<div class="tablo"><table><thead><tr><th scope="col"><button>Kanal</button></th><th scope="col" class="d-ek"><button>Kullanıcı</button></th><th scope="col" class="s"><button>İzlenme</button></th><th scope="col" class="s d-ek"><button>Abone</button></th><th scope="col" class="s d-ek"><button>Film</button></th><th scope="col" class="d-is"><span class="gizli">İşlemler</span></th></tr></thead><tbody id="videolar">
+<?php foreach ($l as $c): ?><tr data-durum="" data-ad="<?= h(mb_strtolower(str_replace(['I', 'İ'], ['ı', 'i'], $c['ad'] . ' ' . $c['sahip']))) ?>">
+  <td data-d="<?= h($c['ad']) ?>"><div class="v"><?= avatar($c) ?><div><a class="ad" href="index.php?s=kanal&id=<?= $c['id'] ?>"><?= h($c['ad']) ?></a><p class="soluk"><?= h(rawurldecode(preg_replace('~^https?://(www\.)?youtube\.com/~', '', $c['link']))) ?></p></div></div></td>
+  <td class="d-ek" data-d="<?= h($c['sahip']) ?>"><?= h($c['sahip']) ?></td><td class="s" data-d="<?= $c['izlenme'] ?? -1 ?>"><?= sayi($c['izlenme']) ?></td><td class="s d-ek" data-d="<?= $c['abone'] ?? -1 ?>"><?= sayi($c['abone']) ?></td><td class="s d-ek" data-d="<?= $c['adet'] ?>"><?= $c['adet'] ?></td>
+  <td class="d-is"><div><a class="simge" href="<?= h($c['link']) ?>" target="_blank" rel="noopener" aria-label="YouTube'da aç: <?= h($c['ad']) ?>" title="YouTube'da aç"><?= ikon('dis') ?></a></div></td></tr>
+<?php endforeach ?></tbody></table></div><p class="soluk ic" id="sonuc-yok" role="status" hidden>Aramana uyan kanal yok.</p></section>
+<?php endif;
+    alt();
+}
+
 function s_kanallar(): void
 {
     $kanallar = sorgu("SELECT k.*, (SELECT COUNT(*) FROM videolar v WHERE v.kanal_id=k.id) adet FROM kanallar k WHERE k.kullanici_id=? ORDER BY k.izlenme DESC, k.ad", [ben()['id']])->fetchAll();
@@ -323,7 +398,7 @@ function s_kanallar(): void
   <?php if ($kanallar): ?><div class="dugmeler"><?php tazele_dugme() ?><button data-ac="kanal-form"><?= ikon('arti') ?>Kanal ekle</button></div><?php endif ?>
 </div>
 <?php if (!$kanallar): ?>
-<div class="panel bos"><?= ikon('video') ?><h2>YouTube kanalını ekle</h2><p class="soluk">Kanal adını ve linkini gir. Sonra filmlerini bu kanalın altına yüklersin.</p><button class="ana" data-ac="kanal-form"><?= ikon('arti') ?>Kanal ekle</button></div>
+<div class="panel bos"><?= ikon('video') ?><h2>YouTube kanalını ekle</h2><p class="soluk">Kanal adını ve linkini gir. YouTube'daki videoların kapaklarıyla birlikte kendiliğinden gelir.</p><button class="ana" data-ac="kanal-form"><?= ikon('arti') ?>Kanal ekle</button></div>
 <?php else: yt_uyari(); ?>
 <dl class="kutular">
   <?php kutu('goz', 'Toplam izlenme', sayi($topla('izlenme')), artis($kanallar, 'izlenme'));
@@ -331,6 +406,7 @@ function s_kanallar(): void
     kutu('video', 'Film', (string)count($videolar), "<p class=\"artis\">{$asama['yayinda']} tanesi yayında</p>");
     kutu('depo', 'Depolama', boyut(kullanim(ben()['id'])), '<p class="artis">' . (ben()['kota_gb'] ? 'Kotan ' . ben()['kota_gb'] . ' GB' : 'Kota sınırı yok') . '</p>'); ?>
 </dl>
+<?php topluluk() ?>
 <div class="ikiye">
   <?php uretim_hatti($videolar) ?>
   <div class="sutun">
@@ -349,6 +425,7 @@ function s_kanallar(): void
   </div>
 </div>
 <?php grafik($kanallar);
+        istatistikler($kanallar, $videolar);
         if ($videolar): ?>
 <section class="panel">
   <div class="panel-ust"><h2>Son eklenen filmler</h2></div>
@@ -366,10 +443,13 @@ function s_kanal(array $c): void
 {
     $l = sorgu('SELECT * FROM videolar WHERE kanal_id=? ORDER BY sira DESC, id DESC', [$c['id']])->fetchAll();
     $say = array_count_values(array_column($l, 'durum'));
-    ust($c['ad'], 'k' . $c['id'], true); ?>
+    $benim = $c['kullanici_id'] === ben()['id'];
+    $sahip = $benim ? null : satir('SELECT ad FROM kullanicilar WHERE id=?', [$c['kullanici_id']]);
+    ust($c['ad'], $benim ? 'k' . $c['id'] : 'tum', $benim, $benim ? [] : [['Tüm kanallar', 'index.php?s=kanallar']]); ?>
 <div class="baslik">
   <div class="kimlik"><?= avatar($c) ?><div><h1><?= h($c['ad']) ?></h1><a href="<?= h($c['link']) ?>" target="_blank" rel="noopener"><?= h(rawurldecode(preg_replace('~^https?://(www\.)?~', '', $c['link']))) . ikon('dis') ?></a></div></div>
-  <div class="dugmeler"><?php tazele_dugme() ?><button data-ac="kanal-form"><?= ikon('kalem') ?>Düzenle</button><a class="dugme ana" href="index.php?s=video&kanal=<?= $c['id'] ?>"><?= ikon('arti') ?>Film ekle</a></div>
+  <?php if (!$benim): ?><span class="rozet hazir"><?= h($sahip['ad']) ?> kullanıcısının kanalı</span><?php else: ?>
+  <div class="dugmeler"><?php tazele_dugme() ?><button data-ac="kanal-form"><?= ikon('kalem') ?>Düzenle</button><a class="dugme ana" href="index.php?s=video&kanal=<?= $c['id'] ?>"><?= ikon('arti') ?>Film ekle</a></div><?php endif ?>
 </div>
 <?php if ($c['notlar']): ?><p class="not"><?= nl2br(h($c['notlar'])) ?></p><?php endif;
     yt_uyari();
@@ -383,7 +463,7 @@ function s_kanal(array $c): void
 <?php grafik([$c]) ?>
 <section class="panel">
 <?php if (!$l): ?>
-  <div class="bos"><?= ikon('yukle') ?><h2>Bu kanalda henüz film yok</h2><p class="soluk">Dosyayı seçip başlığını yazman yeterli. Link ve açıklamayı sonra da ekleyebilirsin.</p><a class="dugme ana" href="index.php?s=video&kanal=<?= $c['id'] ?>"><?= ikon('arti') ?>Film ekle</a></div>
+  <div class="bos"><?= ikon('yukle') ?><h2>Bu kanalda henüz film yok</h2><p class="soluk">Dosyayı seçip başlığını yazman yeterli. Link ve açıklamayı sonra da ekleyebilirsin. YouTube'daki videoların kendiliğinden gelir.</p><?php if ($benim): ?><a class="dugme ana" href="index.php?s=video&kanal=<?= $c['id'] ?>"><?= ikon('arti') ?>Film ekle</a><?php endif ?></div>
 <?php else: ?>
   <div class="panel-ust arac"><h2>Filmler</h2>
     <div class="secim" role="group" aria-label="Duruma göre göster">
@@ -397,20 +477,37 @@ function s_kanal(array $c): void
 </section>
 <footer class="son">
   <p class="soluk"><?php if ($c['yt_zaman']): ?>Sayılar <?= date('d.m.Y H:i', strtotime($c['yt_zaman'])) ?> itibarıyla. YouTube abone sayısını yuvarlayarak verir.<?php endif ?></p>
-  <form method="post" data-onay="“<?= h($c['ad']) ?>” kanalı ve içindeki <?= count($l) ?> film bu panelden kalıcı olarak silinecek. YouTube'daki kanalın etkilenmez." data-onay-dugme="Kanalı sil">
+  <?php if ($benim): ?><form method="post" data-onay="“<?= h($c['ad']) ?>” kanalı ve içindeki <?= count($l) ?> film bu panelden kalıcı olarak silinecek. YouTube'daki kanalın etkilenmez." data-onay-dugme="Kanalı sil">
     <?= csrf() ?><input type="hidden" name="islem" value="kanal_sil"><input type="hidden" name="id" value="<?= $c['id'] ?>"><button class="sil">Kanalı sil</button>
-  </form>
+  </form><?php endif ?>
 </footer>
-<?php kanal_dialog($c);
+<?php if ($benim) kanal_dialog($c);
     alt();
 }
 
 /* ---------- Video ---------- */
 
+function yt_oynatici(array $v): void
+{
+    if ($y = yt_video_id($v['link'])) echo '<iframe class="yt" src="https://www.youtube-nocookie.com/embed/' . $y . '" title="' . h($v['baslik']) . '" allow="fullscreen; picture-in-picture; encrypted-media" allowfullscreen loading="lazy"></iframe>';
+}
+/** Yöneticinin başkasının filmine salt okunur bakışı. */
+function s_video_izle(array $v): void
+{
+    ust($v['baslik'], 'tum', false, [['Tüm kanallar', 'index.php?s=kanallar'], [$v['kanal_ad'], 'index.php?s=kanal&id=' . $v['kanal_id']]]); ?>
+<div class="baslik"><h1><?= h($v['baslik']) ?></h1><div class="dugmeler"><?= rozet($v['durum']) ?><?php if ($v['link']): ?><a class="dugme" href="<?= h($v['link']) ?>" target="_blank" rel="noopener"><?= ikon('dis') ?>YouTube'da aç</a><?php endif ?></div></div>
+<?php if ($v['izlenme'] !== null): ?><dl class="kutular uclu"><?php kutu('goz', 'İzlenme', sayi($v['izlenme'])); kutu('begeni', 'Beğeni', sayi($v['begeni'])); kutu('yorum', 'Yorum', sayi($v['yorum'])) ?></dl><?php endif ?>
+<div class="video-sayfa"><section class="panel">
+  <?php if ($v['dosya']): ?><video controls preload="metadata" src="index.php?s=medya&t=video&id=<?= $v['id'] ?>" poster="<?= h(kapak_url($v)) ?>"></video><?php elseif ($v['link']): yt_oynatici($v); else: ?><p class="soluk ic">Bu filmin dosyası henüz yüklenmemiş.</p><?php endif ?>
+</section><section class="panel ic"><h2>Açıklama</h2><p class="soluk"><?= $v['aciklama'] === '' ? 'Açıklama yazılmamış.' : nl2br(h($v['aciklama'])) ?></p></section></div>
+<?php alt();
+}
+
 function s_video(): void
 {
     if (isset($_GET['id'])) {
-        $v = videom((int)$_GET['id']);
+        $v = video_oku((int)$_GET['id']);
+        if ($v['kullanici_id'] !== ben()['id']) { s_video_izle($v); return; }
     } else {
         $c = kanalim((int)($_GET['kanal'] ?? 0));
         $v = ['id' => 0, 'kanal_id' => $c['id'], 'kanal_ad' => $c['ad'], 'durum' => 'taslak', 'boyut' => 0, 'yuk_boyut' => 0, 'sure' => null, 'izlenme' => null,
@@ -452,7 +549,7 @@ function s_video(): void
   </div>
   <div class="sutun">
     <section class="panel">
-      <?php if ($v['dosya']): ?><video controls preload="metadata" src="<?= h($url) ?>" <?= $kapak ? 'poster="' . h($kapak) . '"' : '' ?>></video><?php endif ?>
+      <?php if ($v['dosya']): ?><video controls preload="metadata" src="<?= h($url) ?>" <?= $kapak ? 'poster="' . h($kapak) . '"' : '' ?>></video><?php else: yt_oynatici($v); endif ?>
       <div class="ic">
         <h2>Video dosyası</h2>
         <?php if ($v['dosya']): ?><div class="dosya-satir"><p><b><?= h($v['dosya_adi']) ?></b><small><?= boyut($v['boyut']) ?><?= $v['sure'] ? ', ' . sure($v['sure']) : '' ?></small></p><a class="dugme" href="<?= h($url) ?>&indir=1"><?= ikon('indir') ?>İndir</a></div><?php endif ?>
@@ -508,6 +605,7 @@ function s_hesap(): void
   <label>Yeni şifre<input type="password" name="yeni" minlength="8" autocomplete="new-password"><small>Değiştirmeyeceksen boş bırak</small></label>
   <div class="dugmeler sag"><button class="ana" name="islem" value="hesap">Kaydet</button></div>
 </form>
+<form method="post"><?= csrf() ?><button name="islem" value="cikis"><?= ikon('cikis') ?>Çıkış yap</button></form>
 <?php alt();
 }
 

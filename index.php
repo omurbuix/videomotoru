@@ -1,15 +1,16 @@
 <?php
 declare(strict_types=1);
-foreach (['cekirdek', 'youtube', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'sema', 'youtube', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('X-Robots-Tag: noindex, nofollow');
-header('Referrer-Policy: same-origin');
-header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://*.ggpht.com https://*.googleusercontent.com https://i.ytimg.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'");
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://*.ggpht.com https://*.googleusercontent.com https://i.ytimg.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; form-action 'self'; base-uri 'none'");
 
 $json = isset($_SERVER['HTTP_X_CSRF']);
 try {
+    semayi_guncelle();
     oturum_ac();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $ad = $_GET['islem'] ?? $_POST['islem'] ?? '';
@@ -23,7 +24,8 @@ try {
         exit;
     }
     match ($s) {
-        'kanal' => s_kanal(kanalim((int)($_GET['id'] ?? 0))),
+        'kanal' => s_kanal(kanal_oku((int)($_GET['id'] ?? 0))),
+        'kanallar' => ben()['yonetici'] ? s_tum_kanallar() : s_kanallar(),
         'video' => s_video(),
         'medya' => medya_gonder(),
         'ara' => s_ara(),

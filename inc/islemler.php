@@ -135,8 +135,9 @@ function i_kanal_kaydet(): void
         $eski = kanalim($id);
         sorgu('UPDATE kanallar SET ad=?, link=?, notlar=? WHERE id=?', [...$v, $id]);
         if ($eski['link'] !== $v[1]) {
-            sorgu("UPDATE kanallar SET yt_id='', yt_resim='', yt_hata='', yt_zaman=NULL, abone=NULL, izlenme=NULL WHERE id=?", [$id]);
+            sorgu("UPDATE kanallar SET yt_id='', yt_tam=0, yt_resim='', yt_hata='', yt_zaman=NULL, abone=NULL, izlenme=NULL WHERE id=?", [$id]);
             sorgu('DELETE FROM kanal_gun WHERE kanal_id=?', [$id]);
+            sorgu('DELETE FROM yt_atla WHERE kanal_id=?', [$id]);
         }
     } else {
         sorgu('INSERT INTO kanallar (ad,link,notlar,kullanici_id) VALUES (?,?,?,?)', [...$v, ben()['id']]);
@@ -156,10 +157,12 @@ function i_kanal_sil(): void
 function i_istatistik(): void
 {
     $yas = isset($_POST['elle']) ? 60 : YT_BAYAT;
+    $benim = array_map('intval', sorgu('SELECT id FROM kanallar WHERE kullanici_id=?', [ben()['id']])->fetchAll(PDO::FETCH_COLUMN));
     $l = sorgu("SELECT * FROM kanallar WHERE kullanici_id=? AND (yt_zaman IS NULL OR yt_zaman < NOW() - INTERVAL $yas SECOND)", [ben()['id']])->fetchAll();
     session_write_close();
-    yt_guncelle($l);
-    json(['tamam' => true, 'adet' => count($l)]);
+    set_time_limit(180);
+    if (!isset($_POST['kapak'])) yt_guncelle($l);
+    json(['tamam' => true, 'adet' => count($l), 'kapak' => $benim ? yt_kapak_al($benim) : 0]);
 }
 
 /* ---------- Videolar (JSON) ---------- */
@@ -193,6 +196,7 @@ function i_video_kaydet(): void
 function i_video_sil(): void
 {
     $v = videom((int)($_POST['id'] ?? 0));
+    if ($y = yt_video_id($v['link'])) sorgu('INSERT IGNORE INTO yt_atla (kanal_id,yt) VALUES (?,?)', [$v['kanal_id'], $y]);
     sorgu('DELETE FROM videolar WHERE id=?', [$v['id']]);
     video_dosyalarini_sil($v);
     git('index.php?s=kanal&id=' . $v['kanal_id'], 'Video silindi.');
