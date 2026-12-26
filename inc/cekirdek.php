@@ -102,6 +102,7 @@ function giris_yap(array $k): void
     $_SESSION['kid'] = (int)$k['id'];
     $_SESSION['iz'] = sifre_izi($k['sifre']);
     $_SESSION['giris_an'] = time();
+    sorgu('UPDATE kullanicilar SET son_giris=? WHERE id=?', [date('Y-m-d H:i:s'), $k['id']]);
 }
 /** Giriş yapan kullanıcı. Kapatılan ya da şifresi değişen hesabın oturumu düşer. */
 function ben(): ?array

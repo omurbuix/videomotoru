@@ -9,6 +9,8 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-kapat]')) e.target.closest('dialog').close();
 });
 $('dialog[data-hemen]')?.showModal();
+// Kullanıcı sayfasından gelince düzenleme penceresi açılır.
+if (/^#k-\d+$/.test(location.hash)) { const d = document.getElementById(location.hash.slice(1)); if (d?.tagName === 'DIALOG') { d.showModal(); history.replaceState(null, '', location.pathname + location.search); } }
 document.addEventListener('submit', e => {
   const f = e.target;
   if (!f.dataset.onay) return;
