@@ -2,7 +2,7 @@
 // Filmi kanal sahibinin izniyle panelden doğrudan YouTube'a gönderir.
 declare(strict_types=1);
 
-const YT_IZINLER = ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly'];
+const YT_IZINLER = ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly', 'https://www.googleapis.com/auth/yt-analytics.readonly'];
 const YT_PARCA = 33554432; // 32 MB, 256 KB'ın katı olmak zorunda
 const YT_KATEGORILER = ['1' => 'Film ve animasyon', '24' => 'Eğlence', '27' => 'Eğitim', '10' => 'Müzik', '22' => 'İnsanlar ve bloglar', '20' => 'Oyun', '26' => 'Nasıl yapılır'];
 
@@ -96,20 +96,20 @@ function s_yt_donus(): never
     if ($d !== 200 || empty($j['access_token'])) $olmadi(($j['error'] ?? '') === 'invalid_client' ? 'Google istemci kimliği ya da gizli anahtarı yanlış. Yönetici ayarlardan düzeltmeli.' : 'Google bağlantıyı tamamlamadı. Tekrar dene.');
     if (empty($j['refresh_token'])) $olmadi('Google kalıcı izin vermedi. Tekrar bağla.');
     $yenile = sir_kapat($j['refresh_token']);
-    if (array_diff(YT_IZINLER, explode(' ', $j['scope'] ?? ''))) { yt_izni_birak($yenile); $olmadi('İzin ekranında iki kutunun da işaretli olması gerekiyor. Tekrar bağla ve ikisini de işaretle.'); }
+    if (array_diff(YT_IZINLER, explode(' ', $j['scope'] ?? ''))) { yt_izni_birak($yenile); $olmadi('İzin ekranında bütün kutuların işaretli olması gerekiyor. Tekrar bağla ve hepsini işaretle.'); }
     [$d, $c] = google('GET', (ayar('yt_api') ?: 'https://www.googleapis.com/youtube/v3') . '/channels?part=snippet&mine=true', ['Authorization: Bearer ' . $j['access_token']]);
     $gelen = $c['items'][0] ?? null;
     if ($d !== 200 || !$gelen) { yt_izni_birak($yenile); $olmadi($d === 200 ? 'Seçtiğin Google hesabında YouTube kanalı yok.' : yt_gonder_hatasi($d, $c)); }
     // Yanlış kanala film gitmesin.
     if ($gelen['id'] !== $k['yt_id']) { yt_izni_birak($yenile); $olmadi('Google\'da "' . ($gelen['snippet']['title'] ?? '') . '" kanalını seçtin. Buradaki kanal "' . $k['ad'] . '". Tekrar bağla ve doğru kanalı seç.'); }
-    sorgu('UPDATE kanallar SET yt_yetki=?, yt_erisim=?, yt_erisim_son=? WHERE id=?', [$yenile, sir_kapat($j['access_token']), time() + (int)($j['expires_in'] ?? 3600) - 120, $k['id']]);
-    git($don, $k['ad'] . ' bağlandı. Filmlerini artık buradan YouTube\'a gönderebilirsin.');
+    sorgu('UPDATE kanallar SET yt_yetki=?, yt_erisim=?, yt_erisim_son=?, yt_zaman=NULL, analiz_zaman=NULL WHERE id=?', [$yenile, sir_kapat($j['access_token']), time() + (int)($j['expires_in'] ?? 3600) - 120, $k['id']]);
+    git($don, $k['ad'] . ' bağlandı. İzlenme süreleri birazdan gelir, filmlerini de artık buradan YouTube\'a gönderebilirsin.');
 }
 function i_yt_ayir(): never
 {
     $k = kanalim((int)($_POST['id'] ?? 0));
     yt_izni_birak($k['yt_yetki']);
-    sorgu("UPDATE kanallar SET yt_yetki='', yt_erisim='', yt_erisim_son=0 WHERE id=?", [$k['id']]);
+    sorgu("UPDATE kanallar SET yt_yetki='', yt_erisim='', yt_erisim_son=0, dk_yil=NULL, dk_ay=NULL, ort_sure=NULL, ort_yuzde=NULL, analiz_hata='' WHERE id=?", [$k['id']]);
     git('index.php?s=kanal&id=' . $k['id'], 'YouTube hesabının bağlantısı kaldırıldı.');
 }
 function i_yt_istemci(): never

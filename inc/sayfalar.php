@@ -258,11 +258,12 @@ function kanal_dialog(?array $k = null): void
     <label>Kanal adı<input name="ad" value="<?= eski('kanal_kaydet', 'ad', $k['ad'] ?? '') ?>" maxlength="120" required autofocus></label>
     <label>Kanal linki<input name="link" value="<?= eski('kanal_kaydet', 'link', $k['link'] ?? '') ?>" placeholder="https://www.youtube.com/@kanaladi" maxlength="300" required></label>
     <label>Notlar<textarea name="notlar" rows="3" maxlength="2000"><?= eski('kanal_kaydet', 'notlar', $k['notlar'] ?? '') ?></textarea></label>
+    <label class="onay"><input type="checkbox" name="pk_acik" <?= !empty($k['pk_acik']) ? 'checked' : '' ?>> Bu kanalda para kazanma zaten açık</label>
     <div class="dugmeler sag"><button type="button" data-kapat>Vazgeç</button><button class="ana" name="islem" value="kanal_kaydet">Kanalı kaydet</button></div>
   </form>
   <?php if ($k && yt_gonderim_acik()): ?><hr>
   <form method="post" class="dosya-satir"><?= csrf() ?><input type="hidden" name="id" value="<?= $k['id'] ?>">
-    <p><b>YouTube'a gönderme</b><small><?= $k['yt_yetki'] !== '' ? 'Hesap bağlı' : 'Hesap bağlı değil' ?></small></p>
+    <p><b>YouTube hesabı</b><small><?= $k['yt_yetki'] !== '' ? 'Hesap bağlı' : 'Hesap bağlı değil' ?></small></p>
     <?php if ($k['yt_yetki'] !== ''): ?><button name="islem" value="yt_ayir">Bağlantıyı kaldır</button><?php else: ?><button name="islem" value="yt_bagla">YouTube hesabını bağla</button><?php endif ?></form><?php endif ?>
 </dialog>
 <?php }
@@ -323,6 +324,29 @@ function bekleyenler(array $videolar): array
     return $l;
 }
 
+/** Kanalların para kazanma şartlarına ne kadar kaldığı. */
+function kazanc_karti(array $kanallar, bool $benim = true): void
+{
+    $l = array_filter($kanallar, fn($k) => !$k['pk_acik'] && $k['abone'] !== null);
+    if (!$l) return;
+    $cubuk = function (string $ad, ?int $var, int $hedef): void { $y = min(100, (int)$var / $hedef * 100); ?>
+    <div class="pkc"><p><span><?= $ad ?></span><b><?= $var === null ? '–' : sayi($var) ?> / <?= sayi($hedef) ?></b></p><progress max="100" value="<?= round($y, 1) ?>" aria-label="<?= $ad ?>, hedefin yüzde <?= floor($y) ?> kadarı" <?= $y >= 100 ? 'class="dolu"' : '' ?>></progress></div>
+<?php }; ?>
+<section class="panel"><div class="panel-ust"><div><h2>Para kazanma yolu</h2><p class="soluk"><?= sayi(PK_ABONE) ?> abone ve son 12 ayda <?= sayi(pk_saat()) ?> saat izlenme gerekiyor</p></div></div>
+<?php if (date('Y-m-d') < PK_YENI_GUN): $g = (int)ceil((strtotime(PK_YENI_GUN) - time()) / 86400); ?><p class="bildirim b-bilgi yol-not"><b>1 Şubat 2027'de saat şartı 8.000'e çıkıyor.</b> 4.000 saatle başvurmak için <?= $g ?> gün var.</p><?php endif ?>
+<ul class="yollar"><?php foreach ($l as $k): $z = kazanc($k); ?>
+  <li><?php if (count($kanallar) > 1): ?><a class="yol-ad" href="index.php?s=kanal&id=<?= $k['id'] ?>"><?= avatar($k) ?><?= h($k['ad']) ?></a><?php endif ?>
+    <p class="yol-yazi<?= $z['tamam'] ? ' arti' : '' ?>"><?= $z['yazi'] ?></p>
+    <div class="yol-iki"><?php $cubuk('Abone', (int)$k['abone'], PK_ABONE); $cubuk('İzlenme saati', $z['saat'], $z['hedef']); ?></div>
+    <?php if ($z['tamam']): ?><a class="dugme" href="https://studio.youtube.com/channel/<?= h($k['yt_id']) ?>/monetization" target="_blank" rel="noopener"><?= ikon('dis') ?>YouTube Studio'da başvur</a><?php endif ?>
+    <?php if ($z['tahmin']): ?><p class="soluk"><?= $z['tahmin'] ?></p><?php endif ?>
+    <?php if ($k['analiz_hata']): ?><p class="hata"><?= h($k['analiz_hata']) ?></p>
+    <?php elseif ($z['saat'] === null): ?><p class="soluk"><?php if ($k['yt_yetki'] !== ''): ?>İzlenme saati birazdan gelir.<?php elseif (!$benim): ?>İzlenme saati, kanalın sahibi YouTube hesabını bağlayınca görünür.<?php elseif (yt_gonderim_acik()): ?>YouTube izlenme saatini yalnızca kanalın sahibine verir. Görmek için hesabını bağla.<?php elseif (ben()['yonetici']): ?>YouTube izlenme saatini yalnızca kanalın sahibine verir. <a href="index.php?s=yardim-gonder">Resimli anlatımla kur</a>, sonra kanalını bağla.<?php else: ?>İzlenme saati, yönetici kurulumu tamamlayınca görünecek.<?php endif ?></p>
+      <?php if ($benim && $k['yt_yetki'] === '' && yt_gonderim_acik()): ?><form method="post"><?= csrf() ?><input type="hidden" name="id" value="<?= $k['id'] ?>"><button name="islem" value="yt_bagla"><?= ikon('dis') ?>YouTube hesabını bağla</button></form><?php endif ?>
+    <?php endif ?></li>
+<?php endforeach ?></ul>
+<p class="soluk yol-son">Saatler yaklaşıktır, gizli ve liste dışı videolar da içinde olabilir. Kesin sayı YouTube Studio'nun Kazanç sayfasında. Shorts izlenmesi bu saatlere sayılmaz.</p></section>
+<?php }
 /** Paneldeki bütün kanalların toplamı. Aynı YouTube kanalı iki kişide varsa bir kez sayılır. */
 function topluluk(): void
 {
@@ -333,11 +357,11 @@ function topluluk(): void
 <span><?= sayi($t['kanal']) ?> kanal, <?= sayi($f) ?> yayında film</span></section>
 <?php }
 /** Yatay çubuklu sıralama. Satır: [ad, değer, adres, kapak ya da ''] */
-function cubuklar(array $l, string $on = ''): void
+function cubuklar(array $l, string $on = '', ?callable $yaz = null): void
 {
     $enb = max(1, ...array_column($l, 1)); ?>
 <ol class="cubuklar"><?php foreach ($l as [$ad, $x, $url, $kapak]): ?>
-  <li><a href="<?= h($url) ?>"><?php if ($kapak !== null): ?><span class="kare"><?= $kapak ? '<img src="' . h($kapak) . '" alt="" loading="lazy">' : ikon('video') ?></span><?php endif ?><span class="cb"><span><b><?= h($ad) ?></b><em><?= $on . sayi($x) ?></em></span><i style="width:<?= max(1, round($x / $enb * 100, 1)) ?>%"></i></span></a></li>
+  <li><a href="<?= h($url) ?>"><?php if ($kapak !== null): ?><span class="kare"><?= $kapak ? '<img src="' . h($kapak) . '" alt="" loading="lazy">' : ikon('video') ?></span><?php endif ?><span class="cb"><span><b><?= h($ad) ?></b><em><?= $on . ($yaz ? $yaz($x) : sayi($x)) ?></em></span><i style="width:<?= max(1, round($x / $enb * 100, 1)) ?>%"></i></span></a></li>
 <?php endforeach ?></ol>
 <?php }
 function istatistikler(array $kanallar, array $videolar): void
@@ -357,6 +381,8 @@ function istatistikler(array $kanallar, array $videolar): void
 <div class="dortlu">
 <?php if ($cok): ?><section class="panel"><div class="panel-ust"><div><h2>En çok izlenenler</h2><p class="soluk">Tüm zamanlar</p></div></div><?php cubuklar(array_map(fn($v) => $film($v, $v['izlenme']), array_slice($cok, 0, 5))) ?></section><?php endif ?>
 <?php if ($artis): ?><section class="panel"><div class="panel-ust"><div><h2>Bu hafta yükselenler</h2><p class="soluk">Son 7 günde kazandığı izlenme</p></div></div><?php cubuklar(array_map(fn($i) => $film($id[$i], $artis[$i]), array_slice(array_keys($artis), 0, 5)), '+') ?></section><?php endif ?>
+<?php $uzun = array_filter($videolar, fn($v) => $v['ort_sure'] > 0 && $v['izlenme'] >= 50); usort($uzun, fn($a, $b) => $b['ort_sure'] <=> $a['ort_sure']);
+if ($uzun): ?><section class="panel"><div class="panel-ust"><div><h2>En uzun izletenler</h2><p class="soluk">Bir izleyicinin ortalama izleme süresi</p></div></div><?php cubuklar(array_map(fn($v) => $film($v, $v['ort_sure']), array_slice($uzun, 0, 5)), '', fn($x) => sure($x)) ?></section><?php endif ?>
 <?php if (count($pay) > 1): ?><section class="panel"><div class="panel-ust"><div><h2>Kanallara göre izlenme</h2><p class="soluk">Toplam izlenme</p></div></div><?php cubuklar(array_map(fn($k) => [$k['ad'], $k['izlenme'], 'index.php?s=kanal&id=' . $k['id'], null], array_slice($pay, 0, 8))) ?></section><?php endif ?>
 <?php if (array_sum($ay)): $enb = max($ay); ?><section class="panel"><div class="panel-ust"><div><h2>Yayın temposu</h2><p class="soluk">Son 12 ayda <?= array_sum($ay) ?> film yayınlandı</p></div></div>
   <ul class="aylar"><?php foreach ($ay as $a => $x): $ad = $kisa[(int)substr($a, 5) - 1]; ?><li><b><?= $x ?: '' ?></b><i style="height:<?= $x ? max(4, round($x / $enb * 100)) : 0 ?>%"></i><span><?= $ad ?></span></li><?php endforeach ?></ul></section><?php endif ?>
@@ -410,7 +436,8 @@ function s_kanallar(): void
     kutu('video', 'Film', (string)count($videolar), "<p class=\"artis\">{$asama['yayinda']} tanesi yayında</p>");
     kutu('depo', 'Depolama', boyut(kullanim(ben()['id'])), '<p class="artis">' . (ben()['kota_gb'] ? 'Kotan ' . ben()['kota_gb'] . ' GB' : 'Kota sınırı yok') . '</p>'); ?>
 </dl>
-<?php topluluk() ?>
+<?php topluluk();
+    kazanc_karti($kanallar) ?>
 <div class="ikiye">
   <?php uretim_hatti($videolar) ?>
   <div class="sutun">
@@ -464,7 +491,9 @@ function s_kanal(array $c): void
     kutu('video', 'Film', (string)count($l), '<p class="artis">' . ($say['yayinda'] ?? 0) . ' tanesi yayında</p>');
     kutu('depo', 'Depolama', boyut(array_sum(array_column($l, 'boyut'))), '<p class="artis">bu kanalın filmleri</p>'); ?>
 </dl>
-<?php grafik([$c]) ?>
+<?php if ($c['ort_sure'] !== null): ?><dl class="kutular uclu"><?php kutu('oynat', 'Ortalama izlenme', sure((int)$c['ort_sure']), '<p class="artis">videoların %' . sayi($c['ort_yuzde']) . ' kadarı</p>'); kutu('goz', 'İzlenme saati', sayi(intdiv((int)$c['dk_yil'], 60)), '<p class="artis">son 12 ay</p>'); kutu('goz', 'İzlenme saati', sayi(intdiv((int)$c['dk_ay'], 60)), '<p class="artis">son 28 gün</p>') ?></dl><?php endif;
+    kazanc_karti([$c], $benim);
+    grafik([$c]) ?>
 <section class="panel">
 <?php if (!$l): ?>
   <div class="bos"><?= ikon('yukle') ?><h2>Bu kanalda henüz film yok</h2><p class="soluk">Dosyayı seçip başlığını yazman yeterli. Link ve açıklamayı sonra da ekleyebilirsin. YouTube'daki videoların kendiliğinden gelir.</p><?php if ($benim): ?><a class="dugme ana" href="index.php?s=video&kanal=<?= $c['id'] ?>"><?= ikon('arti') ?>Film ekle</a><?php endif ?></div>
@@ -544,7 +573,7 @@ function s_video_izle(array $v): void
 {
     ust($v['baslik'], 'tum', false, [['Tüm kanallar', 'index.php?s=kanallar'], [$v['kanal_ad'], 'index.php?s=kanal&id=' . $v['kanal_id']]]); ?>
 <div class="baslik"><h1><?= h($v['baslik']) ?></h1><div class="dugmeler"><?= rozet($v['durum']) ?><?php if ($v['link']): ?><a class="dugme" href="<?= h($v['link']) ?>" target="_blank" rel="noopener"><?= ikon('dis') ?>YouTube'da aç</a><?php endif ?></div></div>
-<?php if ($v['izlenme'] !== null): ?><dl class="kutular uclu"><?php kutu('goz', 'İzlenme', sayi($v['izlenme'])); kutu('begeni', 'Beğeni', sayi($v['begeni'])); kutu('yorum', 'Yorum', sayi($v['yorum'])) ?></dl><?php endif ?>
+<?php if ($v['izlenme'] !== null): ?><dl class="kutular<?= isset($v['ort_sure']) ? '' : ' uclu' ?>"><?php kutu('goz', 'İzlenme', sayi($v['izlenme'])); kutu('begeni', 'Beğeni', sayi($v['begeni'])); kutu('yorum', 'Yorum', sayi($v['yorum'])); if (isset($v['ort_sure'])) kutu('oynat', 'Ortalama izlenme', sure((int)$v['ort_sure']), '<p class="artis">filmin %' . sayi($v['ort_yuzde']) . ' kadarı</p>') ?></dl><?php endif ?>
 <div class="video-sayfa"><section class="panel">
   <?php if ($v['dosya']): ?><video controls preload="metadata" src="index.php?s=medya&t=video&id=<?= $v['id'] ?>" poster="<?= h(kapak_url($v)) ?>"></video><?php elseif ($v['link']): yt_oynatici($v); else: ?><p class="soluk ic">Bu filmin dosyası henüz yüklenmemiş.</p><?php endif ?>
 </section><section class="panel ic"><h2>Açıklama</h2><p class="soluk"><?= $v['aciklama'] === '' ? 'Açıklama yazılmamış.' : nl2br(h($v['aciklama'])) ?></p></section></div>
@@ -573,7 +602,7 @@ function s_video(): void
   <div class="dugmeler"><span id="kayit-durum" role="status"></span><button class="ana">Kaydet</button></div>
 </div>
 <?php if ($v['izlenme'] !== null): ?>
-<dl class="kutular uclu"><?php kutu('goz', 'İzlenme', sayi($v['izlenme'])); kutu('begeni', 'Beğeni', sayi($v['begeni'])); kutu('yorum', 'Yorum', sayi($v['yorum'])) ?></dl>
+<dl class="kutular<?= isset($v['ort_sure']) ? '' : ' uclu' ?>"><?php kutu('goz', 'İzlenme', sayi($v['izlenme'])); kutu('begeni', 'Beğeni', sayi($v['begeni'])); kutu('yorum', 'Yorum', sayi($v['yorum'])); if (isset($v['ort_sure'])) kutu('oynat', 'Ortalama izlenme', sure((int)$v['ort_sure']), '<p class="artis">filmin %' . sayi($v['ort_yuzde']) . ' kadarı</p>') ?></dl>
 <?php endif ?>
 <div class="video-sayfa" id="video" data-id="<?= $v['id'] ?>">
   <div class="sutun">
@@ -685,7 +714,7 @@ function s_kullanicilar(): void
     <h2>YouTube bağlantısı</h2>
     <label>YouTube API anahtarı<input type="password" name="yt_anahtar" maxlength="200" autocomplete="new-password" placeholder="<?= sistem('yt_anahtar') !== '' ? 'Kayıtlı, değiştirmek için yenisini yapıştır' : 'Anahtarı buraya yapıştır' ?>"><small>Bütün kullanıcıların kanalları için tek anahtar yeter</small></label>
     <a class="dugme" href="index.php?s=yardim"><?= ikon('video') ?>Resimli anlatım: anahtar nasıl alınır?</a>
-    <a class="dugme" href="index.php?s=yardim-gonder"><?= ikon('yukle') ?>Panelden YouTube'a göndermeyi kur</a>
+    <a class="dugme" href="index.php?s=yardim-gonder"><?= ikon('yukle') ?>YouTube hesabı bağlamayı kur</a>
   </section>
   <section class="panel form ic">
     <h2>Üyelik</h2>
@@ -745,6 +774,9 @@ function s_yardim_gonder(): void
     $dis = fn(string $u, string $ad) => '<a class="dugme" href="' . $u . '" target="_blank" rel="noopener">' . $ad . ikon('dis') . '</a>';
     $adres = yt_donus_adresi();
     $adimlar = [
+        ['YouTube Analytics API\'yi aç', 'Üstte <b>film-deposu</b> projesinin seçili olduğuna bak ve <b>Etkinleştir</b>\'e (Enable) bas. İzlenme saati ve ortalama izlenme buradan gelir.',
+            $dis('https://console.cloud.google.com/apis/library/youtubeanalytics.googleapis.com', 'YouTube Analytics API sayfası'),
+            '<div class="e-bar"><b>☰</b><span class="e-kutu">film-deposu ▾</span></div><div class="e-urun"><span class="e-logo"></span><div><b>YouTube Analytics API</b><small>Google</small><span class="e-dugme bas"><em>1</em>Etkinleştir</span></div></div>'],
         ['İzin ekranını hazırla', 'Üstte <b>film-deposu</b> projesinin seçili olduğuna bak ve <b>Başlayın</b>\'a (Get started) bas. Uygulama adına <b>Film Deposu</b> yaz, e-postanı seç. Kitle sorusunda <b>Harici</b>\'yi (External) işaretle ve bitir.',
             $dis('https://console.cloud.google.com/auth/overview', 'İzin ekranı sayfası'),
             '<div class="e-kart"><small>Uygulama adı</small><span class="e-alan bas"><em>1</em>Film Deposu</span><small>Kitle</small><span class="e-sec">Dahili</span><span class="e-sec dolu bas"><em>2</em>Harici</span><span class="e-dugme bas"><em>3</em>Oluştur</span></div>'],
@@ -755,14 +787,14 @@ function s_yardim_gonder(): void
             $dis('https://console.cloud.google.com/auth/clients', 'İstemciler sayfası'),
             '<div class="e-kart"><small>Uygulama türü</small><span class="e-alan bas"><em>1</em>Web uygulaması</span><small>Yetkilendirilen yönlendirme URI\'leri</small><span class="e-alan bas"><em>2</em>' . h($adres) . '</span><span class="e-dugme bas"><em>3</em>Oluştur</span></div>'],
     ];
-    ust('YouTube\'a gönderme', 'kullanicilar', false, [['Yönetim', 'index.php?s=kullanicilar']]); ?>
-<div class="karsilama"><div><h1>YouTube'a gönderme</h1><p class="soluk">Filmler panelden kapağıyla birlikte YouTube'a gitsin diye bir kere yapılır. Önce <a href="index.php?s=yardim">API anahtarını</a> almış olman gerekir.</p></div>
+    ust('YouTube hesabı bağlama', 'kullanicilar', false, [['Yönetim', 'index.php?s=kullanicilar']]); ?>
+<div class="karsilama"><div><h1>YouTube hesabı bağlama</h1><p class="soluk">İzlenme saatleri gelsin ve filmler panelden YouTube'a gitsin diye bir kere yapılır. Önce <a href="index.php?s=yardim">API anahtarını</a> almış olman gerekir.</p></div>
 <?php if (yt_gonderim_acik()): ?><span class="rozet yayinda">Kurulu</span><?php endif ?></div>
 <ol class="adimlar">
 <?php foreach ($adimlar as $i => [$ad, $metin, $dugme, $cizim]): ?>
   <li class="panel"><div class="adim-yazi"><span class="adim-no"><?= $i + 1 ?></span><h2><?= $ad ?></h2><p><?= $metin ?></p><?= $dugme ?></div><?= ekran($cizim) ?></li>
 <?php endforeach ?>
-  <li class="panel son-adim"><div class="adim-yazi"><span class="adim-no">4</span><h2>Buraya yapıştır</h2><p>Google'ın verdiği iki bilgiyi gir. Gizli anahtar burada şifreli saklanır, kimseyle paylaşma.</p></div>
+  <li class="panel son-adim"><div class="adim-yazi"><span class="adim-no">5</span><h2>Buraya yapıştır</h2><p>Google'ın verdiği iki bilgiyi gir. Gizli anahtar burada şifreli saklanır, kimseyle paylaşma.</p></div>
     <form method="post" class="form" autocomplete="off"><?= csrf() ?>
       <label>İstemci kimliği<input name="yt_istemci" maxlength="200" placeholder="...apps.googleusercontent.com" value="<?= h(sistem('yt_istemci')) ?>" required></label>
       <label>İstemci gizli anahtarı<input type="password" name="yt_gizli" maxlength="200" autocomplete="new-password" placeholder="GOCSPX-..." required></label>
@@ -770,9 +802,9 @@ function s_yardim_gonder(): void
     </form></li>
 </ol>
 <section class="panel ic takilirsan"><h2>Sonra ne olacak?</h2>
-  <dl><dt>Kanalı bağla</dt><dd>Kanal sayfasında Düzenle'ye basıp "YouTube hesabını bağla"yı seç. Kanalın sahibi olan Google hesabıyla giriş yap, iki izni de işaretle.</dd>
+  <dl><dt>Kanalı bağla</dt><dd>Kanal sayfasında Düzenle'ye basıp "YouTube hesabını bağla"yı seç. Kanalın sahibi olan Google hesabıyla giriş yap ve bütün izinleri işaretle.</dd>
   <dt>"Google bu uygulamayı doğrulamadı" uyarısı</dt><dd>Uygulama sana ait olduğu için normaldir. Gelişmiş'e (Advanced), sonra "Film Deposu uygulamasına git"e bas.</dd>
-  <dt>"redirect_uri_mismatch" hatası</dt><dd>3. adımdaki adres eksik ya da farklı yapıştırılmıştır.</dd></dl>
+  <dt>"redirect_uri_mismatch" hatası</dt><dd>4. adımdaki adres eksik ya da farklı yapıştırılmıştır.</dd></dl>
   <p class="soluk">Resimler sadeleştirilmiş çizimdir. Google ekranlarının yeri ve adı biraz farklı olabilir.</p></section>
 <?php alt();
 }

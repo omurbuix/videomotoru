@@ -418,3 +418,19 @@ td.s small{display:block;font-weight:550;font-size:.83rem}
 #yt-panel h2+*{margin-top:.5rem}
 #yt-panel .dugmeler,#yt-panel>button,#yt-panel>.dugme,.panel.ic>p+.dugme{margin-top:.9rem}
 #yt-panel progress{margin:.5rem 0}
+
+/* Para kazanma yolu */
+.yol-not{margin:0 1.25rem .9rem}
+.yollar{list-style:none;margin:0;padding:0 1.25rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:1.6rem 2rem}
+.yollar li{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;align-content:start;justify-items:start}
+.yol-ad{display:flex;align-items:center;gap:.6rem;font-weight:550;text-decoration:none}
+.yol-yazi{font-size:1.45rem;line-height:1.25;font-weight:620;letter-spacing:-.025em}
+.yol-iki{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1rem}
+.pkc p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 .6rem;margin-bottom:.45rem}
+.pkc p b{font-variant-numeric:tabular-nums}
+.pkc progress::-webkit-progress-value{background:linear-gradient(90deg,var(--vurgu),var(--vurgu2))}
+.pkc progress::-moz-progress-bar{background:var(--vurgu)}
+.pkc progress.dolu::-webkit-progress-value{background:#1d9a5b}
+.pkc progress.dolu::-moz-progress-bar{background:#1d9a5b}
+.yol-son{padding:1.1rem 1.25rem 1.2rem}
+@media (max-width:480px){.yol-iki{grid-template-columns:minmax(0,1fr)}}

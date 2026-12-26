@@ -69,7 +69,7 @@ function yt_guncelle(array $kanallar): void
             $gelen = array_column(yt_istek('channels', ['part' => 'snippet,statistics', 'id' => implode(',', array_keys($grup)), 'maxResults' => 50]), null, 'id');
             foreach ($grup as $ytid => $kidler) yt_kanal_yaz($gelen[$ytid] ?? null, $kidler);
         }
-        foreach (sorgu("SELECT * FROM kanallar WHERE yt_id<>'' AND id IN ($yer)", $idler)->fetchAll() as $k) yt_aktar($k);
+        foreach (sorgu("SELECT * FROM kanallar WHERE yt_id<>'' AND id IN ($yer)", $idler)->fetchAll() as $k) { yt_aktar($k); yt_analiz($k); }
         $vid = [];
         foreach (sorgu("SELECT id, link FROM videolar WHERE link<>'' AND kanal_id IN ($yer)", $idler) as $v) $vid[yt_video_id($v['link'])][] = $v['id'];
         unset($vid['']);

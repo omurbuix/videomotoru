@@ -136,7 +136,7 @@ function i_kanal_kaydet(): void
         sorgu('UPDATE kanallar SET ad=?, link=?, notlar=? WHERE id=?', [...$v, $id]);
         if ($eski['link'] !== $v[1]) {
             yt_izni_birak($eski['yt_yetki']);
-            sorgu("UPDATE kanallar SET yt_id='', yt_yetki='', yt_erisim='', yt_erisim_son=0, yt_tam=0, yt_resim='', yt_hata='', yt_zaman=NULL, abone=NULL, izlenme=NULL WHERE id=?", [$id]);
+            sorgu("UPDATE kanallar SET yt_id='', yt_yetki='', yt_erisim='', yt_erisim_son=0, dk_yil=NULL, dk_ay=NULL, ort_sure=NULL, ort_yuzde=NULL, analiz_hata='', yt_tam=0, yt_resim='', yt_hata='', yt_zaman=NULL, abone=NULL, izlenme=NULL WHERE id=?", [$id]);
             sorgu('DELETE FROM kanal_gun WHERE kanal_id=?', [$id]);
             sorgu('DELETE FROM yt_atla WHERE kanal_id=?', [$id]);
         }
@@ -144,6 +144,7 @@ function i_kanal_kaydet(): void
         sorgu('INSERT INTO kanallar (ad,link,notlar,kullanici_id) VALUES (?,?,?,?)', [...$v, ben()['id']]);
         $id = (int)db()->lastInsertId();
     }
+    sorgu('UPDATE kanallar SET pk_acik=? WHERE id=?', [isset($_POST['pk_acik']) ? 1 : 0, $id]);
     git('index.php?s=kanal&id=' . $id, 'Kanal kaydedildi.');
 }
 function i_kanal_sil(): void
@@ -190,7 +191,7 @@ function i_video_kaydet(): void
         $id = (int)db()->lastInsertId();
     }
     if ($link !== ($eski['link'] ?? '')) {
-        sorgu('UPDATE videolar SET izlenme=NULL, begeni=NULL, yorum=NULL WHERE id=?', [$id]);
+        sorgu('UPDATE videolar SET izlenme=NULL, begeni=NULL, yorum=NULL, dk=NULL, ort_sure=NULL, ort_yuzde=NULL WHERE id=?', [$id]);
         sorgu('UPDATE kanallar SET yt_zaman=NULL WHERE id=?', [$kanal['id']]);
     }
     json(['tamam' => true, 'id' => $id, 'sira' => $sira]);
