@@ -60,6 +60,7 @@ function i_kayit(): void
     deneme_siniri('kayit', 5);
     $id = hesap_ac(metin('ad', 80, true, 'Ad'), eposta_al(), sifre_al(), (int)sistem('varsayilan_kota', '30'));
     deneme_yaz('kayit');
+    hosgeldin($id);
     giris_yap(satir('SELECT * FROM kullanicilar WHERE id=?', [$id]));
     git('index.php');
 }
@@ -85,7 +86,7 @@ function kota_al(string $k = 'kota'): int { return max(0, min(100000, (int)($_PO
 
 function i_kullanici_ekle(): void
 {
-    hesap_ac(metin('ad', 80, true, 'Ad'), eposta_al(), sifre_al(), kota_al());
+    hosgeldin(hesap_ac(metin('ad', 80, true, 'Ad'), eposta_al(), sifre_al(), kota_al()));
     git('index.php?s=kullanicilar', 'Kullanıcı eklendi.');
 }
 function i_kullanici_duzenle(): void

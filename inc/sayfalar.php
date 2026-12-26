@@ -450,8 +450,9 @@ function s_kanallar(): void
   <h1><?= $selam ?>, <?= h(explode(' ', ben()['ad'])[0]) ?>. <br><?= $durum ?></h1></div>
   <?php if ($kanallar): ?><div class="dugmeler"><?php tazele_dugme() ?><button data-ac="kanal-form"><?= ikon('arti') ?>Kanal ekle</button></div><?php endif ?>
 </div>
-<?php if (!$kanallar): ?>
-<div class="panel bos"><?= ikon('video') ?><h2>YouTube kanalını ekle</h2><p class="soluk">Kanal adını ve linkini gir. YouTube'daki videoların kapaklarıyla birlikte kendiliğinden gelir.</p><button class="ana" data-ac="kanal-form"><?= ikon('arti') ?>Kanal ekle</button></div>
+<?php baslangic_karti($kanallar, $videolar);
+    if (!$kanallar): if (ben()['baslangic']): ?>
+<div class="panel bos"><?= ikon('video') ?><h2>YouTube kanalını ekle</h2><p class="soluk">Kanal adını ve linkini gir. YouTube'daki videoların kapaklarıyla birlikte kendiliğinden gelir.</p><button class="ana" data-ac="kanal-form"><?= ikon('arti') ?>Kanal ekle</button></div><?php endif ?>
 <?php else: yt_uyari(); ?>
 <dl class="kutular">
   <?php kutu('goz', 'Toplam izlenme', sayi($topla('izlenme')), artis($kanallar, 'izlenme'));
@@ -720,6 +721,7 @@ function s_hesap(): void
   <div class="dugmeler sag"><button class="ana" name="islem" value="hesap">Kaydet</button></div>
 </form>
 <?php hesap_guvenlik($k) ?>
+<?php if ($k['baslangic']): ?><form method="post"><?= csrf() ?><button name="islem" value="baslangic_goster">Başlangıç adımlarını yeniden göster</button></form><?php endif ?>
 <form method="post"><?= csrf() ?><button name="islem" value="cikis"><?= ikon('cikis') ?>Çıkış yap</button></form>
 <?php alt();
 }

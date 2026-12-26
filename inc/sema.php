@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 9;
+const SEMA = 10;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -103,6 +103,10 @@ function semayi_guncelle(): void
             db()->exec('ALTER TABLE yorum_sablon MODIFY tur VARCHAR(20) NOT NULL');
             db()->exec('UPDATE kanallar SET yorum_zaman=NULL, yt_zaman=NULL'); // Yorum türleri yeni dil kurallarıyla yeniden belirlensin
             sistem_yaz('sema', '9');
+        }
+        if ((int)sistem('sema', '1') < 10) {
+            sutun_ekle('kullanicilar', 'baslangic', 'TINYINT NOT NULL DEFAULT 0');
+            sistem_yaz('sema', '10');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");
