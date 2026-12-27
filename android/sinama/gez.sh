@@ -16,7 +16,8 @@ echo "önce $(kod)" | tee -a /tmp/gez.log
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; adb exec-out screencap -p > ekran/90-guncelleme.png
 dokun "Şimdi güncelle" || { echo "güncelle düğmesi yok" | tee -a /tmp/gez.log; S=1; }
 sleep 3; adb exec-out screencap -p > ekran/91-kuruluyor.png
-for i in $(seq 1 12); do [ "$(kod)" = versionCode=99 ] && break; dokun "Update" ; sleep 3; done
+for i in $(seq 1 20); do [ "$(kod)" = versionCode=99 ] && { echo "$i. bakışta kuruldu" >> /tmp/gez.log; break; }; sleep 3; done
+[ "$(kod)" = versionCode=99 ] || { adb exec-out screencap -p > ekran/91b-onay.png; dokun "Update"; sleep 10; }
 echo "sonra $(kod)" | tee -a /tmp/gez.log; [ "$(kod)" = versionCode=99 ] || S=1
 sleep 4; adb shell cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > ekran/92-guncellendi.png; adb shell cmd statusbar collapse
 # Küçültülmüş yayın sürümü de açılıyor mu? (Deneme anahtarıyla imzalanır, giriş ekranı beklenir.)
