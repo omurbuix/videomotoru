@@ -1,0 +1,25 @@
+
+com.ticaretmotoru.filmdeposu.GezintiTesti:.
+
+Time: 83.004
+
+OK (1 test)
+
+
+--------- beginning of main
+12-27 20:14:08.408  5496  5620 E IPCThreadState: Binder transaction failure: 568411/29189/-22
+12-27 20:14:08.408  5496  5620 E ChimeraUPLUtils: Failed to invoke updateComplete: android.os.DeadObjectException
+--------- beginning of system
+12-27 20:14:10.084   521  1907 E ActivityManager: Unable to freeze binder for 3501: -11
+yayın sürümünün izinleri:
+package: com.ticaretmotoru.filmdeposu
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+uses-permission: name='android.permission.FOREGROUND_SERVICE_DATA_SYNC'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+permission: com.ticaretmotoru.filmdeposu.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='com.ticaretmotoru.filmdeposu.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+6234
