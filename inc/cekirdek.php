@@ -62,6 +62,7 @@ function sure(int $s): string
 
 function git(string $url, string $mesaj = ''): never
 {
+    if (!empty($GLOBALS['MOBIL'])) json(['tamam' => true, 'mesaj' => $mesaj]);
     if ($mesaj !== '') $_SESSION['mesaj'] = $mesaj;
     header('Location: ' . $url);
     exit;

@@ -38,3 +38,4 @@ jobs:
             .user.ini
             KURULUM.md
             kurulum.php
+            android/**

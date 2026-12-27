@@ -70,6 +70,14 @@ function i_iki_yolla(): never
 function i_iki_giris(): never
 {
     $k = iki_bekleyen() ?? throw new Hata('Girişin zaman aşımına uğradı. Tekrar giriş yap.');
+    iki_dogrula($k);
+    unset($_SESSION['iki']);
+    giris_yap($k);
+    git('index.php');
+}
+/** Bekleyen girişin kodunu denetler; yanlışsa hata verir. */
+function iki_dogrula(array $k): void
+{
     kod_siniri($k['id']);
     $kod = kod_oku();
     $tamam = false;
@@ -89,9 +97,6 @@ function i_iki_giris(): never
         }
     }
     if (!$tamam) { sorgu("INSERT INTO denemeler (ip,tur) VALUES (?,'kod')", ["u{$k['id']}"]); throw new Hata('Kod yanlış ya da süresi dolmuş.'); }
-    unset($_SESSION['iki']);
-    giris_yap($k);
-    git('index.php');
 }
 function i_iki_vazgec(): never { unset($_SESSION['iki']); git('index.php'); }
 

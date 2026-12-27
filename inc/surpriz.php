@@ -97,7 +97,7 @@ function i_surpriz_ac(): never
         throw new Hata('Şifre yanlış.');
     }
     sorgu("DELETE FROM denemeler WHERE ip=? AND tur='surpriz'", [$iz]);
-    session_regenerate_id(true);
+    if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
     $_SESSION['surpriz'][$k['id']] = time();
     git('index.php?s=kanal&id=' . $k['id']);
 }
