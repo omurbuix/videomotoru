@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 17;
+const SEMA = 18;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -151,6 +151,10 @@ function semayi_guncelle(): void
             db()->exec("CREATE TABLE IF NOT EXISTS cihazlar (id INT AUTO_INCREMENT PRIMARY KEY, kullanici_id INT NOT NULL, ozet CHAR(64) NOT NULL, ad VARCHAR(60) NOT NULL, iz CHAR(64) NOT NULL, olusma DATETIME NOT NULL, son DATETIME NOT NULL, surpriz VARCHAR(500) NOT NULL DEFAULT '{}',
                 UNIQUE KEY (ozet), FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
             sistem_yaz('sema', '17');
+        }
+        if ((int)sistem('sema', '1') < 18) {
+            sutun_ekle('videolar', 'esik', 'BIGINT NULL');
+            sistem_yaz('sema', '18');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");

@@ -254,7 +254,9 @@ function yt_gonder_bitir(array $v, array $g, string $yt): array
     }
     if (!empty($v['seri_id'])) serileri_esitle((int)$v['kanal_id']);
     $kid = (int)deger('SELECT kullanici_id FROM kanallar WHERE id=?', [$v['kanal_id']]);
-    bildir($kid, 'gitti-' . $yt, '“' . $v['baslik'] . '” YouTube\'a gönderildi', ($g['gizlilik'] === 'zamanla' ? 'Yayın zamanı: ' . date('d.m.Y H:i', strtotime($g['yayin'])) . '. ' : '') . ($uyari ?: $link), 'index.php?s=video&id=' . $v['id']);
+    // Hemen yayınlanan filmde tek haber yeter: "Video yayınlandı".
+    if ($g['gizlilik'] === 'public') bildir($kid, 'yayin-' . $v['id'], 'Video yayınlandı: “' . $v['baslik'] . '” 🎬', deger('SELECT ad FROM kanallar WHERE id=?', [$v['kanal_id']]) . ' kanalına çıktı. Yüksek kalite birkaç dakika içinde açılır.' . "\n" . ($uyari ?: $link), 'index.php?s=video&id=' . $v['id']);
+    else bildir($kid, 'gitti-' . $yt, '“' . $v['baslik'] . '” YouTube\'a gönderildi', ($g['gizlilik'] === 'zamanla' ? 'Yayın zamanı: ' . date('d.m.Y H:i', strtotime($g['yayin'])) . '. ' : '') . ($uyari ?: $link), 'index.php?s=video&id=' . $v['id']);
     bildirim_yolla(5);
     return ['bitti' => true, 'link' => $link, 'uyari' => $uyari];
 }

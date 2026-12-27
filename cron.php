@@ -2,7 +2,7 @@
 // Zamanlanmış görev: YouTube sayılarını, yeni videoları ve kapakları tazeler. Yalnızca komut satırından çalışır.
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'rakip', 'ekip', 'seri', 'gelir', 'yorum', 'analiz', 'islemler', 'api'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'haber', 'rakip', 'ekip', 'seri', 'gelir', 'yorum', 'analiz', 'islemler', 'api'] as $d) require __DIR__ . "/inc/$d.php";
 semayi_guncelle();
 // "cron.php hizli": birkaç dakikada bir çalışır, yalnızca yeni yorumlara ve otomatik cevaplara bakar.
 if (($argv[1] ?? '') === 'hizli') {
@@ -11,6 +11,8 @@ if (($argv[1] ?? '') === 'hizli') {
     yorum_hizli();
     otoyorum();
     fikir_topla();
+    haber_yayin();
+    haber_bugun();
     bildirim_yolla(20);
     exit;
 }
@@ -20,6 +22,7 @@ $idler = array_map('intval', sorgu('SELECT id FROM kanallar')->fetchAll(PDO::FET
 for ($i = 0; $i < 25 && yt_kapak_al($idler) > 0; $i++);
 haftalik_ozet();
 alarm24();
+haber_tuttu();
 plan_uyar();
 fikir_topla();
 $yolla = function () { for ($i = 0; $i < 20 && deger('SELECT COUNT(*) FROM bildirimler WHERE deneme<4 AND (posta=0 OR tg=0) AND zaman > ?', [date('Y-m-d H:i:s', time() - 172800)]); $i++) bildirim_yolla(50); };

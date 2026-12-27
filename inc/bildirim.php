@@ -158,14 +158,17 @@ function bildirim_tara(array $k): void
     if ($k['pk_acik'] || $k['abone'] === null) return;
     $z = kazanc($k);
     if ($z['tamam']) {
-        bildir($k['kullanici_id'], "tamam-{$k['id']}-{$z['hedef']}", "{$k['ad']}: para kazanmaya başvurabilirsin!", sayi(PK_ABONE) . ' abone ve ' . sayi($z['hedef']) . ' saat şartı tamamlanmış görünüyor. YouTube Studio\'da Kazanç sayfasından başvur.', $u);
+        bildir($k['kullanici_id'], "tamam-{$k['id']}-{$z['hedef']}", "{$k['ad']}: para kazanmaya başvurabilirsin! 💰", sayi(PK_ABONE) . ' abone ve ' . sayi($z['hedef']) . ' saat şartı tamamlanmış görünüyor. YouTube Studio\'da Kazanç sayfasından başvur.', $u);
         return;
     }
     $esik = fn(int $kalan, array $e) => ($g = array_filter($e, fn($x) => $kalan <= $x)) ? min($g) : null;
-    if ($z['ka'] && ($e = $esik($z['ka'], [10, 25, 50, 100, 250, 500])) !== null) bildir($k['kullanici_id'], "abone-{$k['id']}-$e", "{$k['ad']}: 1.000 aboneye {$z['ka']} kaldı", $z['yazi'] . '.', $u);
-    if (!$z['ka']) bildir($k['kullanici_id'], "abone-{$k['id']}-0", "{$k['ad']} 1.000 aboneyi geçti!", $z['yazi'] . '.', $u);
-    if ($z['ks'] && ($e = $esik($z['ks'], [50, 100, 250, 500, 1000])) !== null) bildir($k['kullanici_id'], "saat-{$k['id']}-{$z['hedef']}-$e", "{$k['ad']}: izlenme saatine az kaldı", $z['yazi'] . '.', $u);
-    if ($z['ks'] === 0) bildir($k['kullanici_id'], "saat-{$k['id']}-{$z['hedef']}-0", "{$k['ad']} " . sayi($z['hedef']) . ' saati geçti!', $z['yazi'] . '.', $u);
+    $not = $z['yazi'] . '.' . ($z['tahmin'] !== '' ? ' ' . $z['tahmin'] : '');
+    $h = $z['hedef'];
+    // Eşikler "kalan" olarak tutulur: abonede 100, 250, 500, 750, 900, 950, 975, 990; saatte yolun %10, %25, %50 ve %75'i, sonra son saatler.
+    if ($z['ka'] && ($e = $esik($z['ka'], [10, 25, 50, 100, 250, 500, 750, 900])) !== null) bildir($k['kullanici_id'], "abone-{$k['id']}-$e", "{$k['ad']}: para kazanmaya " . sayi($z['ka']) . ' abone kaldı', sayi((int)$k['abone']) . ' aboneye ulaştın, abone yolunda %' . intdiv((int)$k['abone'] * 100, PK_ABONE) . ' tamam. ' . $not, $u);
+    if (!$z['ka']) bildir($k['kullanici_id'], "abone-{$k['id']}-0", "{$k['ad']} 1.000 aboneyi geçti! 🎉", 'Para kazanmanın abone şartı tamam. ' . $not, $u);
+    if ($z['ks'] && ($e = $esik($z['ks'], [50, 100, 250, 500, 1000, (int)($h * .25), (int)($h * .5), (int)($h * .75), (int)($h * .9)])) !== null) bildir($k['kullanici_id'], "saat-{$k['id']}-$h-$e", "{$k['ad']}: para kazanmaya " . sayi($z['ks']) . ' saat izlenme kaldı', sayi($z['saat']) . ' saate ulaştın, izlenme yolunda %' . intdiv($z['saat'] * 100, $h) . ' tamam. ' . $not, $u);
+    if ($z['ks'] === 0) bildir($k['kullanici_id'], "saat-{$k['id']}-$h-0", "{$k['ad']} " . sayi($h) . ' saat izlenmeyi geçti! 🎉', 'Para kazanmanın izlenme şartı tamam. ' . $not, $u);
     if (date('Y-m-d') < PK_YENI_GUN) bildir($k['kullanici_id'], 'pk2027', 'Para kazanma şartı 1 Şubat 2027\'de zorlaşıyor', 'YouTube yeni başvurular için izlenme şartını 4.000 saatten 8.000 saate çıkarıyor. Şartı tamamlayan kanalın varsa bu tarihten önce başvur.', 'index.php');
 }
 /** Pazartesi sabahı herkese geçen haftanın özeti. Yalnızca zamanlanmış görevden çağrılır. */

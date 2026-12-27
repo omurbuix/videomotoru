@@ -15,7 +15,7 @@ function alarm24(): void
         if (abs($n - $orta) < 20) continue;
         $u = 'index.php?s=video&id=' . $v['id'];
         $m = 'İlk 24 saatte ' . sayi($n) . ' izlenme aldı. Bu kanalda normali ' . sayi($orta) . '.';
-        if ($n >= $orta * 1.5) bildir($v['kullanici_id'], 'gun1-' . $v['id'], $v['kanal_ad'] . ': “' . $v['baslik'] . '” çok iyi gidiyor', $m . ' Benzer konuda yeni film düşünebilirsin.', $u);
+        if ($n >= $orta * 1.5) bildir($v['kullanici_id'], 'gun1-' . $v['id'], $v['kanal_ad'] . ': “' . $v['baslik'] . '” tuttu! 🚀', $m . ' Benzer konuda yeni film düşünebilirsin.', $u);
         elseif ($n <= $orta * .6) bildir($v['kullanici_id'], 'gun1-' . $v['id'], $v['kanal_ad'] . ': “' . $v['baslik'] . '” zayıf başladı', $m . ' Kapağı ve başlığı değiştirmek için en iyi zaman şimdi.', $u);
     }
 }

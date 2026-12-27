@@ -10,8 +10,8 @@ android {
         applicationId = "com.ticaretmotoru.filmdeposu"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = (findProperty("surumKodu") as String?)?.toInt() ?: 2
+        versionName = "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -40,6 +40,7 @@ android {
         jvmTarget = "17"
         freeCompilerArgs += listOf("-opt-in=androidx.compose.material3.ExperimentalMaterial3Api", "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi", "-opt-in=androidx.compose.foundation.ExperimentalFoundationApi")
     }
+    // Sürüm bilgisi derleme akışında surum.json için de okunur
     buildFeatures { compose = true; buildConfig = true }
 }
 dependencies {

@@ -28,6 +28,7 @@ jobs:
           set +e
           gradle :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease --console=plain > /tmp/derle.log 2>&1; K=$?
           grep -E '^e: |FAILURE|What went wrong|BUILD|error:|Missing class|Could not' -A3 /tmp/derle.log | head -120
+          [ $K -eq 0 ] && cp app/build/outputs/apk/debug/app-debug.apk /tmp/simdiki.apk && gradle :app:assembleDebug -PsurumKodu=99 -q >> /tmp/derle.log 2>&1 && cp app/build/outputs/apk/debug/app-debug.apk /tmp/yeni.apk && cp /tmp/simdiki.apk app/build/outputs/apk/debug/app-debug.apk || K=1
           exit $K
       - uses: shivammathur/setup-php@v2
         with: { php-version: '8.4', extensions: 'pdo_mysql, gd, curl, mbstring, openssl' }
@@ -87,7 +88,9 @@ jobs:
           H: ${{ secrets.FTP_SERVER }}
           U: ${{ secrets.FTP_USERNAME }}
           LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-        run: bash android/imza.sh koy "$RUNNER_TEMP/FilmDeposu.apk"
+        run: |
+          bash android/surum.sh "$RUNNER_TEMP/FilmDeposu.apk" /tmp/surum.json
+          bash android/imza.sh koy "$RUNNER_TEMP/FilmDeposu.apk" /tmp/surum.json
       - name: Linkten inen dosya aynı mı, anahtar dışarı kapalı mı
         run: |
           for i in 1 2 3 4 5 6; do curl -sSf --retry 3 https://video.ticaretmotoru.com/uygulama.php -o /tmp/inen.apk && cmp /tmp/inen.apk $RUNNER_TEMP/FilmDeposu.apk && echo "Link doğru dosyayı veriyor" && break; sleep 10; done
