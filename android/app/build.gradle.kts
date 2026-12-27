@@ -10,8 +10,8 @@ android {
         applicationId = "com.ticaretmotoru.filmdeposu"
         minSdk = 26
         targetSdk = 35
-        versionCode = (findProperty("surumKodu") as String?)?.toInt() ?: 2
-        versionName = "1.1"
+        versionCode = (findProperty("surumKodu") as String?)?.toInt() ?: 3
+        versionName = "1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
