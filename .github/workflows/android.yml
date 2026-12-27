@@ -88,6 +88,11 @@ jobs:
           U: ${{ secrets.FTP_USERNAME }}
           LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: bash android/imza.sh koy "$RUNNER_TEMP/FilmDeposu.apk"
+      - name: Linkten inen dosya aynı mı, anahtar dışarı kapalı mı
+        run: |
+          for i in 1 2 3 4 5 6; do curl -sSf --retry 3 https://video.ticaretmotoru.com/uygulama.php -o /tmp/inen.apk && cmp /tmp/inen.apk $RUNNER_TEMP/FilmDeposu.apk && echo "Link doğru dosyayı veriyor" && break; sleep 10; done
+          cmp /tmp/inen.apk $RUNNER_TEMP/FilmDeposu.apk
+          for d in sifre filmdeposu.p12; do K=$(curl -s -o /dev/null -w '%{http_code}' https://video.ticaretmotoru.com/inc/imza/$d); echo "$d: $K"; test $K = 403; done
       - name: Anahtarı sil
         if: always()
         run: rm -rf "$RUNNER_TEMP/imza"
