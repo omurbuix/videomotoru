@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 const MOBIL_SURUM = 1; // Android sürüm kodu; yeni APK çıkınca artar, uygulama "yeni sürüm var" der
-const MOBIL_APK = 'https://github.com/omurbuix/videomotoru/releases/latest/download/FilmDeposu.apk';
 const MOBIL_SURE = 90; // Bu kadar gün açılmayan cihazın girişi düşer
 /** Uygulamadan çağrılabilen işlemler. Yönetim, şifre ve ödeme ayarları bilerek yok. */
 const MOBIL_ISLEM = ['video_kaydet', 'video_sil', 'kapak', 'yukle_basla', 'yukle_parca', 'yukle_iptal', 'yt_basla', 'yt_surdur', 'yt_iptal', 'yorum_cevap', 'yorum_gec', 'istatistik', 'oto_ayar', 'oto_yorum', 'surpriz_ac', 'surpriz_kilitle'];

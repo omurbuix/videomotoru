@@ -4,6 +4,12 @@ set -euo pipefail
 K=$RUNNER_TEMP/imza; mkdir -p "$K"; chmod 700 "$K"
 command -v lftp >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq lftp >/dev/null; }
 f() { lftp -c "set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set net:max-retries 3; set net:timeout 30; set cmd:fail-exit yes; open --user \"$U\" --env-password \"$H\"; $1"; }
+# "koy": hazır APK'yı siteye yükler. Yarım dosya indirilmesin diye önce geçici adla gider.
+if [ "${1:-}" = koy ]; then
+  f "cls -1" | grep -q '^indir' || f "mkdir indir"
+  f "put $2 -o indir/yeni.tmp; mv indir/yeni.tmp indir/FilmDeposu.apk; cls -l indir/"
+  exit 0
+fi
 f "cls -1 inc/" > /tmp/liste
 grep -q 'cekirdek.php' /tmp/liste || { echo "Panel klasörü görülemedi"; exit 1; }
 if grep -q 'imza' /tmp/liste; then
