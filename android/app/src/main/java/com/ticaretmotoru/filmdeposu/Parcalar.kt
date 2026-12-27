@@ -249,7 +249,10 @@ fun Grafik(l: List<Gun>, modifier: Modifier = Modifier, secildi: (Gun?) -> Unit)
         fun nokta(i: Int) = Offset(size.width * i / (l.size - 1), ust + (size.height - ust - 2.dp.toPx()) * (1f - l[i].n.toFloat() / en))
         val c = Path().apply {
             moveTo(nokta(0).x, nokta(0).y)
-            for (i in 1 until l.size) { val a = nokta(i - 1); val b = nokta(i); val m = (a.x + b.x) / 2; cubicTo(m, a.y, m, b.y, b.x, b.y) }
+            for (i in 1 until l.size) {
+                val z = nokta(maxOf(0, i - 2)); val a = nokta(i - 1); val b = nokta(i); val d = nokta(minOf(l.size - 1, i + 1))
+                cubicTo(a.x + (b.x - z.x) / 6, (a.y + (b.y - z.y) / 6).coerceIn(ust, size.height), b.x - (d.x - a.x) / 6, (b.y - (d.y - a.y) / 6).coerceIn(ust, size.height), b.x, b.y)
+            }
         }
         drawPath(Path().apply { addPath(c); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, Brush.verticalGradient(listOf(r.vurgu.copy(alpha = .26f), Color.Transparent)))
         drawPath(c, r.vurgu, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
@@ -258,6 +261,10 @@ fun Grafik(l: List<Gun>, modifier: Modifier = Modifier, secildi: (Gun?) -> Unit)
             drawCircle(r.kart, 7.dp.toPx(), p); drawCircle(r.vurgu, 5.dp.toPx(), p)
         }
     }
+}
+@Composable
+fun Logo(boy: Dp = 44.dp) = Box(Modifier.size(boy).clip(RoundedCornerShape(boy * .3f)).background(Brush.linearGradient(listOf(LocalRenk.current.vurgu2, Color(0xFFD8343D)))), Alignment.Center) {
+    Canvas(Modifier.size(boy * .42f)) { drawPath(Path().apply { moveTo(size.width * .16f, 0f); lineTo(size.width, size.height / 2); lineTo(size.width * .16f, size.height); close() }, Color.White, style = androidx.compose.ui.graphics.drawscope.Fill) }
 }
 @Composable
 fun Bosluk(y: Dp) = Box(Modifier.height(y).width(1.dp))

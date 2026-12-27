@@ -263,7 +263,7 @@ private fun GonderSayfasi(v: FilmTam, gunIlk: String, kapat: () -> Unit, once: s
             Row(Modifier.fillMaxWidth().clickable(role = Role.Checkbox) { f(!d) }.heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Checkbox(d, null); Text(ad, color = renk.yazi, style = MaterialTheme.typography.bodyMedium) }
         }
         if (hata.isNotEmpty()) Uyari(hata)
-        Dugme(when (kim) { "public" -> "Gönder ve yayınla"; "zamanla" -> "Gönder, ${tarih(gun)} $an yayınlansın"; else -> "Gönder" }, Modifier.fillMaxWidth(), "roket", ana = true, acik = cocuk.isNotEmpty(), bekle = bekle) {
+        Dugme(when (kim) { "public" -> "Gönder ve yayınla"; "zamanla" -> "Gönder, ${tarih(gun).replace("Yarın", "yarın").replace("Bugün", "bugün")} $an yayınlansın"; else -> "Gönder" }, Modifier.fillMaxWidth(), "roket", ana = true, acik = cocuk.isNotEmpty(), bekle = bekle) {
             bekle = true; hata = ""
             a.yap({ bekle = false }) {
                 try {

@@ -62,7 +62,7 @@ class GezintiTesti {
         e.onNodeWithText("Notların").performScrollTo().performTextInput("telefondan not")
         e.onAllNodes(hasText("Kaydet") and hasClickAction()).onFirst().performScrollTo().performClick(); bekle("Kaydedildi."); cek("film-alt")
         simge("Geri"); bekle("Filmler"); tikla("Yorumlar"); bekle("Marcus Hill"); cek("yorumlar")
-        tikla("Şüpheli"); bekle("kazan99"); tikla("Geç"); bekle("Hepsi tamam"); tikla("Bekleyen"); bekle("Marcus Hill")
+        e.onNodeWithText("Şüpheli", substring = true).performScrollTo().performClick(); bekle("kazan99"); tikla("Geç"); bekle("Hepsi tamam"); e.onNodeWithText("Bekleyen", substring = true).performScrollTo().performClick(); bekle("Marcus Hill")
         e.onAllNodesWithText("Otomatik cevap").onFirst().performClick(); bekle("Hangi üslupla?"); cek("oto-cevap")
         ins.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); e.waitForIdle(); Thread.sleep(800)
         tikla("Kanallar"); bekle("Sürpriz Kanal"); cek("kanallar")

@@ -1,7 +1,6 @@
 package com.ticaretmotoru.filmdeposu
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -28,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -58,7 +55,7 @@ fun GirisEkrani() {
     BackHandler(bilet.isNotEmpty()) { bilet = ""; hata = "" }
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.Center, Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = 440.dp).fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Image(painterResource(R.drawable.acilis), null, Modifier.size(64.dp)); Text("Film Deposu", style = MaterialTheme.typography.titleLarge, color = renk.yazi) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Logo(); Text("Film Deposu", style = MaterialTheme.typography.titleLarge, color = renk.yazi) }
             Text(if (bilet.isEmpty()) "Kanalların cebinde." else "Giriş kodunu yaz", style = MaterialTheme.typography.headlineLarge, color = renk.yazi)
             SolukYazi(if (bilet.isEmpty()) "Paneldeki e-postan ve şifrenle gir." else if (telegram) "Telegram'ına gelen 6 haneli kodu yaz. Yedek kod da olur." else "Doğrulama uygulamandaki 6 haneli kodu yaz. Yedek kod da olur.", stil = MaterialTheme.typography.bodyLarge)
             if (hata.isNotEmpty()) Uyari(hata)
