@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="zemin">#ECECEF</color>
+    <color name="simge_zemin">#E0313A</color>
+    <style name="Ana" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/zemin</item></style>
+    <style name="Acilis" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/zemin</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/acilis</item>
+        <item name="postSplashScreenTheme">@style/Ana</item>
+    </style>
+</resources>

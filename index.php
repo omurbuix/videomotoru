@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'rakip', 'ekip', 'seri', 'gelir', 'yorum', 'analiz', 'gorsel', 'gizlilik', 'baslangic', 'kur', 'uye', 'api', 'claude', 'merkez', 'islemler', 'medya', 'sayfalar'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'rakip', 'ekip', 'seri', 'gelir', 'yorum', 'analiz', 'gorsel', 'gizlilik', 'baslangic', 'kur', 'uye', 'api', 'claude', 'merkez', 'islemler', 'medya', 'sayfalar', 'mobil'] as $d) require __DIR__ . "/inc/$d.php";
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');

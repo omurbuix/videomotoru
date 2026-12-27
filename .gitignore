@@ -5,3 +5,9 @@ error_log
 php.ini
 depo/
 film-depo/
+
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+inc/imza/

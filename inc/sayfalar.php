@@ -726,7 +726,7 @@ function s_hesap(): void
   <label>Yeni şifre<input type="password" name="yeni" minlength="8" autocomplete="new-password"><small>Değiştirmeyeceksen boş bırak</small></label>
   <div class="dugmeler sag"><button class="ana" name="islem" value="hesap">Kaydet</button></div>
 </form>
-<?php hesap_guvenlik($k) ?>
+<?php hesap_guvenlik($k); cihaz_karti() ?>
 <?php if ($k['baslangic']): ?><form method="post"><?= csrf() ?><button name="islem" value="baslangic_goster">Başlangıç adımlarını yeniden göster</button></form><?php endif ?>
 <form method="post"><?= csrf() ?><button name="islem" value="cikis"><?= ikon('cikis') ?>Çıkış yap</button></form>
 <?php alt();
