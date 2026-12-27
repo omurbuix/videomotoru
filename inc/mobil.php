@@ -2,10 +2,16 @@
 // Telefon uygulamasının konuştuğu bağlantı: cihaz girişi, ekranların verisi ve izin verilen işlemler.
 declare(strict_types=1);
 
-const MOBIL_SURUM = 1; // Android sürüm kodu; yeni APK çıkınca artar, uygulama "yeni sürüm var" der
 const MOBIL_SURE = 90; // Bu kadar gün açılmayan cihazın girişi düşer
 /** Uygulamadan çağrılabilen işlemler. Yönetim, şifre ve ödeme ayarları bilerek yok. */
 const MOBIL_ISLEM = ['video_kaydet', 'video_sil', 'kapak', 'yukle_basla', 'yukle_parca', 'yukle_iptal', 'yt_basla', 'yt_surdur', 'yt_iptal', 'yorum_cevap', 'yorum_gec', 'istatistik', 'oto_ayar', 'oto_yorum', 'surpriz_ac', 'surpriz_kilitle'];
+
+/** Yayındaki APK'nın sürümü. Dosyayı, APK siteye konduktan sonra derleme akışı yazar; böylece hazır olmayan sürüm duyurulmaz. */
+function mobil_surum(): array
+{
+    $j = json_decode((string)@file_get_contents(KOK . '/indir/surum.json'), true);
+    return is_array($j) && is_int($j['surum'] ?? null) ? $j : ['surum' => 1, 'ad' => '1.0', 'yenilik' => '', 'ozet' => '', 'boyut' => 0];
+}
 
 /* ---------- Giriş ---------- */
 
@@ -104,7 +110,7 @@ function mobil_ozet(): array
     $is = array_map(fn($x) => ['film' => mobil_film($x[0]), 'metin' => $x[2]], array_slice($b = bekleyenler($filmler), 0, 6));
     return mobil_ortak() + ['ad' => ben()['ad'], 'izlenme' => $top('izlenme'), 'abone' => $top('abone'), 'film' => count($filmler), 'hafta' => array_sum(array_column(array_slice($gun, -7), 1)), 'onceki' => array_sum(array_column(array_slice($gun, -14, 7), 1)),
         'gunluk' => array_map(fn($g) => ['gun' => (string)$g[0], 'n' => (int)$g[1]], $gun), 'kanallar' => mobil_kanallar(), 'bekleyen' => $is, 'bekleyen_say' => count($b),
-        'sirada' => array_map(fn($v) => mobil_film($v) + ['an' => yayin_saati($v, $v['yayin_tarihi'])], array_slice($sira, 0, 5)), 'surum' => MOBIL_SURUM];
+        'sirada' => array_map(fn($v) => mobil_film($v) + ['an' => yayin_saati($v, $v['yayin_tarihi'])], array_slice($sira, 0, 5)), 'surum' => mobil_surum()['surum']];
 }
 function mobil_filmler(): array
 {

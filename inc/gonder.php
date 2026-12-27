@@ -66,8 +66,19 @@ function i_yt_bagla(): never
     $k = kanalim((int)($_POST['id'] ?? 0));
     if (!yt_gonderim_acik()) throw new Hata('YouTube\'a gönderme henüz kurulmamış.');
     if ($k['yt_id'] === '') throw new Hata('Önce kanalın YouTube\'da bulunması gerekiyor. "Sayıları güncelle"ye basıp tekrar dene.');
+    yt_izin_iste((int)$k['id']);
+}
+/** Kanalı linksiz ekler: Google hesabı seçilir, kanal bilgisi, bağlantı ve filmler birlikte gelir. */
+function i_yt_aktar(): never
+{
+    if (!yt_gonderim_acik()) throw new Hata('Yönetici Google bağlantısını henüz kurmamış. Kanalını linkiyle ekleyebilirsin.');
+    yt_izin_iste(0);
+}
+/** Google'ın izin ekranını açar. $kanal 0 ise seçilen hesabın kanalı panele eklenir. */
+function yt_izin_iste(int $kanal): never
+{
     $dogrula = rtrim(strtr(base64_encode(random_bytes(48)), '+/', '-_'), '=');
-    $_SESSION['yt_bagla'] = ['kanal' => $k['id'], 'durum' => bin2hex(random_bytes(24)), 'dogrula' => $dogrula, 'geri' => (int)($_POST['video'] ?? 0), 'kur' => match ($_POST['kur'] ?? '') { '1' => 'kur', 'ekle' => 'kanal-ekle', default => '' }, 'zaman' => time()];
+    $_SESSION['yt_bagla'] = ['kanal' => $kanal, 'durum' => bin2hex(random_bytes(24)), 'dogrula' => $dogrula, 'geri' => (int)($_POST['video'] ?? 0), 'kur' => match ($_POST['kur'] ?? '') { '1' => 'kur', 'ekle' => 'kanal-ekle', default => '' }, 'zaman' => time()];
     git((ayar('yt_oauth') ?: 'https://accounts.google.com/o/oauth2/v2/auth') . '?' . http_build_query([
         'client_id' => sistem('yt_istemci'), 'redirect_uri' => yt_donus_adresi(), 'response_type' => 'code', 'scope' => implode(' ', YT_IZINLER),
         'access_type' => 'offline', 'prompt' => 'consent select_account', 'state' => $_SESSION['yt_bagla']['durum'],
@@ -87,8 +98,9 @@ function s_yt_donus(): never
     unset($_SESSION['yt_bagla']);
     $durum = $_GET['state'] ?? '';
     if (!$b || !is_string($durum) || !hash_equals($b['durum'], $durum) || time() - $b['zaman'] > 1800) throw new Hata('Bağlantı zaman aşımına uğradı. Kanalı yeniden bağla.');
-    $k = kanalim($b['kanal']);
-    $don = !empty($b['kur']) ? 'index.php?s=' . $b['kur'] . '&kanal=' . $k['id'] . '&adim=' . ($_GET['error'] ?? '' ? 'bagla' : 'film') : ($b['geri'] ? 'index.php?s=video&id=' . $b['geri'] : 'index.php?s=kanal&id=' . $k['id']);
+    $aktar = !$b['kanal'];
+    $k = $aktar ? ['id' => 0] : kanalim($b['kanal']);
+    $don = $aktar ? 'index.php?s=' . ($b['kur'] === 'kur' ? 'kur&adim=kanal' : 'kanal-ekle') : (!empty($b['kur']) ? 'index.php?s=' . $b['kur'] . '&kanal=' . $k['id'] . '&adim=' . ($_GET['error'] ?? '' ? 'bagla' : 'film') : ($b['geri'] ? 'index.php?s=video&id=' . $b['geri'] : 'index.php?s=kanal&id=' . $k['id']));
     $olmadi = function (string $m) use ($don): never { $_SESSION['hata'] = $m; git(str_replace('&adim=film', '&adim=bagla', $don)); };
     $kod = $_GET['code'] ?? '';
     if (!is_string($kod) || $kod === '') $olmadi('Google\'da izin verilmedi, kanal bağlanmadı.');
@@ -97,12 +109,25 @@ function s_yt_donus(): never
     if (empty($j['refresh_token'])) $olmadi('Google kalıcı izin vermedi. Tekrar bağla.');
     $yenile = sir_kapat($j['refresh_token']);
     if (array_diff(YT_IZINLER, explode(' ', $j['scope'] ?? ''))) { yt_izni_birak($yenile); $olmadi('İzin ekranında bütün kutuların işaretli olması gerekiyor. Tekrar bağla ve hepsini işaretle.'); }
-    [$d, $c] = google('GET', (ayar('yt_api') ?: 'https://www.googleapis.com/youtube/v3') . '/channels?part=snippet&mine=true', ['Authorization: Bearer ' . $j['access_token']]);
+    [$d, $c] = google('GET', (ayar('yt_api') ?: 'https://www.googleapis.com/youtube/v3') . '/channels?part=snippet,statistics&mine=true', ['Authorization: Bearer ' . $j['access_token']]);
     $gelen = $c['items'][0] ?? null;
     if ($d !== 200 || !$gelen) { yt_izni_birak($yenile); $olmadi($d === 200 ? 'Seçtiğin Google hesabında YouTube kanalı yok.' : yt_gonder_hatasi($d, $c)); }
+    if ($aktar) {
+        $y = yt_kanal_bicimi($gelen);
+        // Aynı kanal ikinci kez eklenmez, varsa bağlantısı yenilenir.
+        $var = surpriz_ham(fn() => satir('SELECT * FROM kanallar WHERE kullanici_id=? AND yt_id=?', [ben()['id'], $y['id']]));
+        if ($var && in_array((int)$var['id'], surpriz_kilitli(), true)) { yt_izni_birak($yenile); $olmadi('Bu kanal zaten panelinde ve kilitli. Bağlantısını yenilemek için önce kilidini aç.'); }
+        if (!$var) {
+            sorgu("INSERT INTO kanallar (kullanici_id,ad,link,notlar,yt_id,yt_resim,abone,izlenme) VALUES (?,?,?,'',?,?,?,?)", [ben()['id'], $y['ad'], $y['link'], $y['id'], $y['resim'], $y['abone'], $y['izlenme']]);
+            $var = satir('SELECT * FROM kanallar WHERE id=?', [(int)db()->lastInsertId()]);
+        }
+        $k = $var;
+        $don = 'index.php?s=' . ($b['kur'] === 'kur' ? 'kur' : 'kanal-ekle') . '&adim=film&kanal=' . $k['id'];
+    }
     // Yanlış kanala film gitmesin.
     if ($gelen['id'] !== $k['yt_id']) { yt_izni_birak($yenile); $olmadi('Google\'da "' . ($gelen['snippet']['title'] ?? '') . '" kanalını seçtin. Buradaki kanal "' . $k['ad'] . '". Tekrar bağla ve doğru kanalı seç.'); }
     sorgu('UPDATE kanallar SET yt_yetki=?, yt_erisim=?, yt_erisim_son=?, yt_kapsam=2, yt_zaman=NULL, analiz_zaman=NULL WHERE id=?', [$yenile, sir_kapat($j['access_token']), time() + (int)($j['expires_in'] ?? 3600) - 120, $k['id']]);
+    if ($aktar) git($don, $k['ad'] . ' aktarıldı ve bağlandı. Filmleri geliyor.');
     if (!empty($b['kur'])) git($don);
     git($don, $k['ad'] . ' bağlandı. İzlenme süreleri birazdan gelir, filmlerini de artık buradan YouTube\'a gönderebilirsin.');
 }
@@ -254,7 +279,9 @@ function yt_gonder_bitir(array $v, array $g, string $yt): array
     }
     if (!empty($v['seri_id'])) serileri_esitle((int)$v['kanal_id']);
     $kid = (int)deger('SELECT kullanici_id FROM kanallar WHERE id=?', [$v['kanal_id']]);
-    bildir($kid, 'gitti-' . $yt, '“' . $v['baslik'] . '” YouTube\'a gönderildi', ($g['gizlilik'] === 'zamanla' ? 'Yayın zamanı: ' . date('d.m.Y H:i', strtotime($g['yayin'])) . '. ' : '') . ($uyari ?: $link), 'index.php?s=video&id=' . $v['id']);
+    // Hemen yayınlanan filmde tek haber yeter: "Video yayınlandı".
+    if ($g['gizlilik'] === 'public') bildir($kid, 'yayin-' . $v['id'], 'Video yayınlandı: “' . $v['baslik'] . '” 🎬', deger('SELECT ad FROM kanallar WHERE id=?', [$v['kanal_id']]) . ' kanalına çıktı. Yüksek kalite birkaç dakika içinde açılır.' . "\n" . ($uyari ?: $link), 'index.php?s=video&id=' . $v['id']);
+    else bildir($kid, 'gitti-' . $yt, '“' . $v['baslik'] . '” YouTube\'a gönderildi', ($g['gizlilik'] === 'zamanla' ? 'Yayın zamanı: ' . date('d.m.Y H:i', strtotime($g['yayin'])) . '. ' : '') . ($uyari ?: $link), 'index.php?s=video&id=' . $v['id']);
     bildirim_yolla(5);
     return ['bitti' => true, 'link' => $link, 'uyari' => $uyari];
 }

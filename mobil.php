@@ -14,7 +14,7 @@ try {
     $post = $_SERVER['REQUEST_METHOD'] === 'POST';
     $giris = ['giris' => 'mobil_giris', 'kod' => 'mobil_kod', 'kod_yolla' => 'mobil_kod_yolla'];
     if ($post && isset($giris[$i])) { $GLOBALS['GIZLI'] = []; json(['tamam' => true] + $giris[$i]()); }
-    if ($i === 'surum') json(['tamam' => true, 'surum' => MOBIL_SURUM]);
+    if ($i === 'surum') json(['tamam' => true] + mobil_surum());
     $c = mobil_tani();
     $_GET['s'] = $i === 'akis' ? 'akis' : ''; // Kendiliğinden yenilenen istek Sürpriz Kanal'ın süresini uzatmaz
     if ($i === 'bildirimler' && isset($_GET['sonra'])) $_GET['s'] = 'akis';
