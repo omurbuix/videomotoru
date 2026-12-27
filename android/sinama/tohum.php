@@ -38,7 +38,7 @@ foreach ([['Akşam Filmleri', 48210, 6120400], ['Dava Saati', 9830, 842300], ['G
 }
 $v = (int)deger('SELECT id FROM videolar WHERE dosya=\'\' LIMIT 1');
 foreach ([['Marcus Hill', 'I cried at the ending. My father kept a letter like that for thirty years. Thank you for this film.', 'ovgu'], ['Ayla Demir', 'Çok güzel olmuş, devamı ne zaman gelecek?', 'soru'], ['Lucía Ramos', '¡Qué historia tan bonita! Quiero la segunda parte.', 'istek'], ['kazan99', 'Bedava para için linke tıkla www.ornek.test', 'spam']] as $n => [$y, $m, $t])
-    sorgu("INSERT INTO yorumlar (kanal_id,yt,video_yt,video_id,yazar,metin,zaman,begeni,tur,cevap,alindi) VALUES (1,?,'aaaaaaaaaaa',?,?,?,?,?,?,'',?)", ["yt$n", $v, $y, $m, date('Y-m-d H:i:s', time() - 900 * ($n + 1)), 12 - $n * 4, $t, date('Y-m-d H:i:s')]);
+    sorgu("INSERT INTO yorumlar (kanal_id,yt,video_yt,video_id,yazar,resim,metin,zaman,begeni,tur,cevap,alindi) VALUES (1,?,'aaaaaaaaaaa',?,?,'',?,?,?,?,'',?)", ["yt$n", $v, $y, $m, date('Y-m-d H:i:s', time() - 900 * ($n + 1)), 12 - $n * 4, $t, date('Y-m-d H:i:s')]);
 bildir(1, 'a', 'Dava Saati: yarınki yayın hazır', '“Mahkemede Son Söz” yarın 19:30\'da kendiliğinden gidecek.', 'index.php?s=takvim');
 bildir(1, 'b', '“Son Tren Kalkarken” zayıf başladı', 'İlk 24 saatte normalinin yarısı izlendi. Kapağı ve başlığı değiştirmek için en iyi zaman şimdi.', 'index.php?s=video&id=3');
 sorgu('UPDATE kanallar SET gizli=1, gizli_sifre=? WHERE id=3', [password_hash('gizli-1', PASSWORD_DEFAULT)]);
