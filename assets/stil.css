@@ -1217,3 +1217,13 @@ dialog.genis-d{width:min(720px,calc(100vw - 24px));max-width:none}
 .surpriz-serit{display:flex;align-items:center;gap:.8rem;padding:.6rem .7rem .6rem 1.1rem;margin:0 0 1rem;border-radius:14px;background:var(--duz);border:1px solid var(--cizgi)}
 .surpriz-serit p{flex:1;min-width:0}
 .son .dugme,.son>button{align-self:center}
+
+/* ---------- Gmail ile kanal aktarma ---------- */
+.aktar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:1rem 1.2rem;padding:1.4rem 1.5rem}
+.aktar .ib{width:52px;height:52px;border-radius:16px;align-self:start}
+.aktar h2{font-size:1.2rem}
+.aktar ol{margin:.5rem 0 0;padding-left:1.2rem;display:grid;gap:.3rem;color:var(--soluk)}
+.aktar .kur-yardim{margin-top:.5rem}
+.aktar-ya{display:flex;align-items:center;gap:1rem;color:var(--soluk);margin:1rem 0}
+.aktar-ya::before,.aktar-ya::after{content:"";flex:1;border-top:1px solid var(--cizgi)}
+@media (max-width:680px){.aktar{grid-template-columns:auto minmax(0,1fr);padding:1.1rem}.aktar form{grid-column:1/-1}.aktar button{width:100%}}

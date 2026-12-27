@@ -28,6 +28,11 @@ function yt_kanal_bul(string $g): array
     }
     $k = $p ? (yt_istek('channels', ['part' => 'snippet,statistics'] + $p)[0] ?? null) : null;
     if (!$k) throw new Hata('Bu linkte kanal bulamadım. YouTube\'da kanalını açıp adres çubuğundaki linki yapıştır.');
+    return yt_kanal_bicimi($k);
+}
+/** YouTube'dan gelen kanal kaydını panelin kullandığı biçime çevirir. */
+function yt_kanal_bicimi(array $k): array
+{
     $r = (string)($k['snippet']['thumbnails']['medium']['url'] ?? $k['snippet']['thumbnails']['default']['url'] ?? '');
     return ['id' => $k['id'], 'ad' => mb_substr((string)($k['snippet']['title'] ?? 'Kanalım'), 0, 120), 'resim' => preg_match('~^https://[\w.\-]+\.(ggpht|googleusercontent)\.com/~', $r) ? $r : '',
         'link' => 'https://www.youtube.com/' . (preg_match('/^@[\p{L}\p{N}._\-]+$/u', $k['snippet']['customUrl'] ?? '') ? $k['snippet']['customUrl'] : 'channel/' . $k['id']),
@@ -81,6 +86,17 @@ function kanal_bul_formu(string $nereden = ''): void
   <div class="dugmeler"><button type="button" id="kur-hayir">Başka kanal ara</button><button type="button" class="ana" id="kur-evet">Evet, bu kanalı ekle</button><a class="dugme ana" id="kur-ac" hidden>Kanalı aç</a></div>
 </div>
 <?php }
+/** Tek tuşla aktarma: linke gerek yok, Google hesabı seçilince kanal kendiliğinden gelir. */
+function aktar_karti(string $nereden): void
+{
+    if (!yt_gonderim_acik()) return; ?>
+<section class="panel aktar"><span class="ib r-pembe"><?= ikon('indir') ?></span>
+  <div><h2>Gmail ile kanalı aktar</h2><p class="soluk">Kanalın Gmail'ini seç. Kanal, filmler, kapaklar ve sayılar kendiliğinden gelir, YouTube hesabı da bağlanmış olur.</p>
+  <details class="kur-yardim"><summary>Google'da ne göreceğim?</summary><ol><li>Kanalın Gmail'ini seç. Birden fazla kanalı varsa hangisini istediğini sorar.</li><li>"Google bu uygulamayı doğrulamadı" yazarsa <b>Gelişmiş</b>'e, sonra alttaki linke bas.</li><li><b>Bütün kutuları işaretle</b> ve devam et. Bir kutu boş kalırsa kanal aktarılmaz.</li></ol></details></div>
+  <form method="post"><?= csrf() ?><input type="hidden" name="kur" value="<?= h($nereden) ?>"><button class="ana buyuk" name="islem" value="yt_aktar">Kanalı aktar<?= ikon('ileri') ?></button></form></section>
+<p class="aktar-ya"><span>ya da linkle ekle</span></p>
+<?php }
+function aktar_dugme(): void { if (yt_gonderim_acik()): ?><form method="post"><?= csrf() ?><input type="hidden" name="kur" value="ekle"><button name="islem" value="yt_aktar"><?= ikon('indir') ?>Kanal aktar</button></form><?php endif; }
 function bagla_karti(array $k, string $nereden): void
 { ?>
 <section class="panel kur-kart genis"><div class="kimlik"><?= avatar($k) ?><div><h1><?= h($k['ad']) ?> kanalını bağla</h1><p class="soluk">Google senden izin isteyecek. Aşağıdaki üç ekranı göreceksin, sırayla geç.</p></div></div>
@@ -112,6 +128,7 @@ function s_kanal_ekle(): void
     $sira = ['kanal' => 0, 'bagla' => 1, 'film' => 2][$adim]; ?>
 <div class="ke">
 <?php if (!$k): ?><div class="baslik"><div><h1>Kanal ekle</h1><p class="soluk"><?= 'İstediğin kadar kanal ekleyebilirsin. Her biri kendi Gmail\'iyle bağlanır.' ?></p></div></div><?php endif ?>
+<?php if (!$k) aktar_karti('ekle') ?>
 <ol class="ke-yol" aria-label="Adımlar"><?php foreach ([['Kanalı bul', 'Linkini yapıştır'], ['YouTube hesabını bağla', 'Kanalın Gmail\'iyle izin ver'], ['Filmler gelsin', 'Kapaklarıyla kendiliğinden']] as $i => [$a, $b]): $ok = $i < $sira && ($i !== 1 || $k['yt_yetki'] !== ''); ?><li class="<?= $ok ? 'tamam' : ($i === $sira ? 'simdi' : '') ?>" <?= $i === $sira ? 'aria-current="step"' : '' ?>><i><?= $ok ? ikon('onay') : $i + 1 ?></i><div><b><?= $a ?></b><small><?= $b ?></small></div></li><?php endforeach ?></ol>
 <?php if ($adim === 'bagla'): bagla_karti($k, 'ekle'); ?><p><a class="soluk" href="index.php?s=kanal-ekle&adim=film&kanal=<?= $k['id'] ?>">Sonra bağlarım, filmleri getir</a></p>
 <?php elseif ($adim === 'film'): film_karti($k, sorgu('SELECT * FROM videolar WHERE kanal_id=? ORDER BY sira DESC, id DESC', [$k['id']])->fetchAll(), 'index.php?s=kanal-ekle', 'index.php?s=kanal&id=' . $k['id'] . '#d-plan', 'Yayın planını kur');
@@ -141,7 +158,7 @@ function s_kur(): void
     $baslik = ['kanal' => 'Kanalını bulalım', 'bagla' => 'Kanalını bağla', 'film' => $bagli ? 'Kanalın bağlandı' : 'Filmlerin geliyor', 'bitti' => 'Her şey hazır'][$adim];
     ust($baslik); ?>
 <div class="kur"><p class="marka"><?= logo(38) . h(ayar('site_adi')) ?></p><?php kur_cizgisi($adim);
-    if ($adim === 'kanal'): ?>
+    if ($adim === 'kanal'): aktar_karti('1') ?>
 <section class="panel kur-kart"><h1><?= $kanallar ? 'Bir kanal daha ekleyelim' : 'Hoş geldin ' . h(explode(' ', ben()['ad'])[0]) . ', kanalını bulalım' ?></h1>
   <p class="soluk">YouTube kanalının linkini ya da @adını yapıştır. Kanaldaki herhangi bir videonun linki de olur.</p>
   <?php kanal_bul_formu() ?>

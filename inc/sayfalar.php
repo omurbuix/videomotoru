@@ -459,11 +459,11 @@ function s_kanallar(): void
 <div class="karsilama">
   <div><p class="soluk"><?= date('j') . " $ay $gun" ?></p>
   <h1><?= $selam ?>, <?= h(explode(' ', ben()['ad'])[0]) ?>. <br><?= $durum ?></h1></div>
-  <?php if ($kanallar): ?><div class="dugmeler"><?php tazele_dugme() ?><a class="dugme ana" href="index.php?s=kanal-ekle"><?= ikon('arti') ?>Kanal ekle</a></div><?php endif ?>
+  <?php if ($kanallar): ?><div class="dugmeler"><?php tazele_dugme(); aktar_dugme() ?><a class="dugme ana" href="index.php?s=kanal-ekle"><?= ikon('arti') ?>Kanal ekle</a></div><?php endif ?>
 </div>
 <?php baslangic_karti($kanallar, $videolar);
     if (!$kanallar): if (ben()['baslangic']): ?>
-<div class="panel bos"><?= ikon('video') ?><h2>YouTube kanalını ekle</h2><p class="soluk">Linkini yapıştır, YouTube'daki videoların kapaklarıyla birlikte kendiliğinden gelsin.</p><a class="dugme ana" href="index.php?s=kanal-ekle"><?= ikon('arti') ?>Kanal ekle</a></div><?php endif ?>
+<div class="panel bos"><?= ikon('video') ?><h2>YouTube kanalını ekle</h2><p class="soluk">Gmail'inle aktar ya da linkini yapıştır. Videoların kapaklarıyla birlikte kendiliğinden gelir.</p><div class="dugmeler"><?php aktar_dugme() ?><a class="dugme ana" href="index.php?s=kanal-ekle"><?= ikon('arti') ?>Kanal ekle</a></div></div><?php endif ?>
 <?php else: yt_uyari(); ?>
 <?php $oneri = oneriler($kanallar, $videolar);
     merkez($kanallar, $videolar, $bekleyen, $oneri);
