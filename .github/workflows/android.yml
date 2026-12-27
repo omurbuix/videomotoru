@@ -23,7 +23,12 @@ jobs:
         with: { gradle-version: '8.11.1' }
       - name: Derle
         working-directory: android
-        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease --console=plain 2>&1 | grep -vE '^(> Task|w: )' ; test ${PIPESTATUS[0]} -eq 0
+        shell: bash
+        run: |
+          set +e
+          gradle :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease --console=plain > /tmp/derle.log 2>&1; K=$?
+          grep -E '^e: |FAILURE|What went wrong|BUILD|error:|Missing class|Could not' -A3 /tmp/derle.log | head -120
+          exit $K
       - uses: shivammathur/setup-php@v2
         with: { php-version: '8.4', extensions: 'pdo_mysql, gd, curl, mbstring, openssl' }
       - name: Örnek paneli aç
