@@ -161,6 +161,8 @@ fun HesapEkrani() {
         Kart(YAN) { KartBaslik("Bildirimler", "zil", renk.sari, if (Isler.izinVar(c)) "Açık. Yeni haberler 15 dakikada bir kontrol edilir." else "Kapalı. Telefon ayarlarından aç."); Dugme("Bildirim ayarları", Modifier.padding(top = 14.dp).fillMaxWidth()) { c.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, c.packageName)) } }
         Dugme("Paneli tarayıcıda aç", YAN.fillMaxWidth(), "dis") { webAc(c, BuildConfig.PANEL) }
         Dugme("Bu telefondan çıkış yap", YAN.fillMaxWidth(), "cikis", tehlike = true) { cik = true }
+        var bak by remember { mutableStateOf(false) }
+        Dugme("Güncelleme var mı bak", YAN.fillMaxWidth(), "yenile", bekle = bak) { bak = true; a.yap({ bak = false }) { if (Guncelleme.bak() != null) Guncelleme.pencere = true else a.soyle("En yeni sürümü kullanıyorsun.") } }
         SolukYazi("Film Deposu ${BuildConfig.VERSION_NAME}", Modifier.padding(horizontal = 20.dp))
     }
     if (cik) Onay("Çıkış yapılsın mı?", "Bu telefonda süren yüklemeler durur. Filmlerin ve kanalların panelde kalır.", "Çıkış yap", true, { cik = false }) { a.yap { Isler.hepsiniDurdur(c); try { Api.yolla("cikis") } catch (_: ApiHata) { }; Api.cikti() } }

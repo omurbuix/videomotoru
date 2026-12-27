@@ -7,7 +7,7 @@ f() { lftp -c "set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set net:max-
 # "koy": hazır APK'yı siteye yükler. Yarım dosya indirilmesin diye önce geçici adla gider.
 if [ "${1:-}" = koy ]; then
   f "cls -1" | grep -q '^indir' || f "mkdir indir"
-  f "put $2 -o indir/yeni.tmp; mv indir/yeni.tmp indir/FilmDeposu.apk; cls -l indir/"
+  f "put $2 -o indir/yeni.tmp; mv indir/yeni.tmp indir/FilmDeposu.apk; put $3 -o indir/surum.json; cls -l indir/"
   exit 0
 fi
 f "cls -1 inc/" > /tmp/liste

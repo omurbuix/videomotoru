@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
                 val b = if (koyu) SystemBarStyle.dark(t) else SystemBarStyle.light(t, t)
                 enableEdgeToEdge(b, b)
             }
-            FilmTema { Box(Modifier.fillMaxSize().zemin()) { if (Api.anahtar.isEmpty()) GirisEkrani() else Panel(acilacak) { acilacak = "" } } }
+            FilmTema { Box(Modifier.fillMaxSize().zemin()) { if (Api.anahtar.isEmpty()) GirisEkrani() else Panel(if (acilacak == "guncelle") "" else acilacak) { acilacak = "" }; GuncellemePenceresi(acilacak == "guncelle") { acilacak = "" } } }
         }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); acilacak = intent.getStringExtra("url") ?: "" }

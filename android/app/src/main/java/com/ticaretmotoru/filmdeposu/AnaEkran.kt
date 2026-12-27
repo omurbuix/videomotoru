@@ -32,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -102,13 +101,12 @@ val YAN = Modifier.padding(horizontal = 16.dp)
 @Composable
 fun AnaEkran() {
     val a = LocalArac.current
-    val c = LocalContext.current
     val y = yukle { ozetAl() }
     val isler = surenIsler(y.veri?.isler ?: emptyList())
     val h = LocalTime.now().hour
     val selam = if (h in 5..11) "Günaydın" else if (h in 12..17) "İyi günler" else "İyi akşamlar"
     Sayfa(y, ust = { item { Baslik("$selam${y.veri?.ad?.substringBefore(' ')?.let { ", $it" } ?: ""}", y.veri?.let { if (it.bekleyenSay > 0) "${it.bekleyenSay} film senden bir adım bekliyor" else "Bekleyen işin yok" } ?: "") { ZilVeHesap() } } }) { o ->
-        if (o.surum > BuildConfig.VERSION_CODE) item { Kart(YAN, { webAc(c, BuildConfig.PANEL + "uygulama.php") }) { KartBaslik("Yeni sürüm hazır", "indir", renk.yesil, "İndirip kurmak için dokun, girişin durur") { Simge("ileri", 18.dp, renk.soluk) } } }
+        if (Guncelleme.yeni != null) item { Kart(YAN, { Guncelleme.pencere = true }) { KartBaslik("Yeni sürüm hazır", "indir", renk.yesil, "Dokun, burada güncellensin. Girişin durur") { Simge("ileri", 18.dp, renk.soluk) } } }
         if (o.surprizAcik) item { SurprizSerit() }
         items(isler, { "is${it.id}" }) { i -> Box(YAN) { IsKarti(i) { a.git(hedef(i.url)) } } }
         item { Izlenme(o) }

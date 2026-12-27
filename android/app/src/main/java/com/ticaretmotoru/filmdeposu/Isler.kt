@@ -171,6 +171,7 @@ class GonderIsi(c: Context, p: WorkerParameters) : UzunIs(c, p) {
 class BildirimIsi(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
     override suspend fun doWork(): Result {
         Api.kur(applicationContext)
+        Guncelleme.haberVer(applicationContext)
         if (Api.anahtar.isEmpty()) return Result.success()
         return try {
             val eski = Api.sonBildirim

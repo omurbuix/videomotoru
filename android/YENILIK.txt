@@ -1,0 +1,3 @@
+Yeni sürümler artık uygulamanın içinden, tarayıcı açılmadan kurulur.
+Video yayınlanınca, tutunca ve para kazanma aşamalarında bildirim gelir.
+Her sabah o günün yayınları hazır mı diye haber verir.

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -69,7 +70,7 @@ class GezintiTesti {
         e.onAllNodesWithText("Akşam Filmleri").onFirst().performClick(); bekle("Otomatik gönderim"); cek("kanal"); simge("Geri"); bekle("Sürpriz Kanal")
         e.onAllNodesWithText("Sürpriz Kanal").onFirst().performClick(); bekle("Bu kanal kilitli"); cek("kilit")
         e.onNodeWithText("Kanal şifresi").performTextInput("gizli-1"); e.onNodeWithText("Kilidi aç").performClick(); bekle("Gizli Kanal"); cek("kilit-acik")
-        tikla("Kilitle"); bekle("Son 7 günde izlenme")
+        tikla("Kilitle"); e.waitUntilDoesNotExist(hasText("Gizli Kanal", substring = true), 25_000); bekle("Toplam izlenme"); Thread.sleep(1500); e.waitForIdle()
         assertTrue("kilitlenmedi", e.onAllNodesWithText("Gizli Kanal", substring = true).fetchSemanticsNodes().isEmpty())
         simge("Bildirimler"); bekle("zayıf başladı"); cek("bildirimler"); simge("Geri")
         simge("Hesabım"); bekle("Görünüm"); tikla("Koyu"); cek("hesap-koyu"); simge("Geri"); bekle("Son 7 günde izlenme"); cek("genel-koyu")
