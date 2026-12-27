@@ -7,19 +7,12 @@ adb pull /sdcard/Android/data/com.ticaretmotoru.filmdeposu/files/ekran ekran
 
 grep -q 'OK (1 test)' /tmp/gez.log
 S=$?
-# Uygulama kendini güncelliyor mu? Panele 99 numaralı sürüm konur, uygulamadaki düğmeye basılır.
+# Yeni sürüm haberi: panele 99 numaralı sürüm konur.
 P=com.ticaretmotoru.filmdeposu; mkdir -p indir; cp /tmp/yeni.apk indir/FilmDeposu.apk; bash android/surum.sh indir/FilmDeposu.apk indir/surum.json
-adb shell pm clear $P >/dev/null; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
-dokun() { for i in 1 2 3 4 5 6 7 8; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; X=$(adb shell cat /sdcard/u.xml | python3 -c "import sys,re; m=re.search(r'text=\"$1\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]', sys.stdin.read()); print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else None"); [ -n "$X" ] && { adb shell input tap $X; return 0; }; sleep 2; done; return 1; }
-kod() { adb shell dumpsys package $P | grep -oE 'versionCode=[0-9]+' | head -1; }
-echo "önce $(kod)" | tee -a /tmp/gez.log
-adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; adb exec-out screencap -p > ekran/90-guncelleme.png
-dokun "Şimdi güncelle" || { echo "güncelle düğmesi yok" | tee -a /tmp/gez.log; S=1; }
-sleep 3; adb exec-out screencap -p > ekran/91-kuruluyor.png
-for i in $(seq 1 20); do [ "$(kod)" = versionCode=99 ] && { echo "$i. bakışta kuruldu" >> /tmp/gez.log; break; }; sleep 3; done
-[ "$(kod)" = versionCode=99 ] || { adb exec-out screencap -p > ekran/91b-onay.png; dokun "Update"; sleep 10; }
-echo "sonra $(kod)" | tee -a /tmp/gez.log; [ "$(kod)" = versionCode=99 ] || S=1
-sleep 4; adb shell cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > ekran/92-guncellendi.png; adb shell cmd statusbar collapse
+adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; adb exec-out screencap -p > ekran/90-guncelleme.png
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "Yeni sürümü indir" && echo "güncelleme haberi göründü" | tee -a /tmp/gez.log || S=1
+echo "yayın sürümünün izinleri:" | tee -a /tmp/gez.log; $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt2 dump permissions android/app/build/outputs/apk/release/app-release-unsigned.apk | tee -a /tmp/gez.log
 # Küçültülmüş yayın sürümü de açılıyor mu? (Deneme anahtarıyla imzalanır, giriş ekranı beklenir.)
 adb uninstall com.ticaretmotoru.filmdeposu >/dev/null
 keytool -genkeypair -keystore /tmp/d.p12 -storetype PKCS12 -alias d -keyalg RSA -validity 9 -dname CN=d -storepass deneme1 2>/dev/null
