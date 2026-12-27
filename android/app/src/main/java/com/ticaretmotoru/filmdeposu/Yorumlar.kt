@@ -90,7 +90,7 @@ fun YorumlarEkrani() {
     }) { v ->
         val l = (v.l + ek).filter { it.id !in giden }
         if (l.isEmpty()) item { Bos("yorum", if (tur == "cevaplanan") "Henüz cevap yok" else "Hepsi tamam", if (tur == "cevaplanan") "Cevapladığın yorumlar burada durur." else "Yeni yorum gelince burada görünür.") }
-        items(l, { it.id }) { YorumKarti(it) { id -> giden = giden + id; Sayac.yorum = maxOf(0, Sayac.yorum - 1) } }
+        items(l, { it.id }) { YorumKarti(it) { id -> giden = giden + id; if (tur != "spam") Sayac.yorum = maxOf(0, Sayac.yorum - 1) } }
         if (daha) item { Dugme("Daha fazla göster", YAN.fillMaxWidth(), bekle = bekle) { bekle = true; a.yap({ bekle = false }) { yorumAl(tur, 0, v.l.size + ek.size - giden.size).let { s -> ek = (ek + s.l).distinctBy { it.id }; daha = s.daha } } } }
     }
     val s = son
