@@ -64,6 +64,7 @@ import androidx.navigation.navArgument
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class Uygulama : Application(), ImageLoaderFactory {
@@ -78,7 +79,7 @@ class Araclar(val nav: NavHostController, private val kutu: SnackbarHostState, p
     fun geri() { if (!nav.popBackStack()) nav.navigate("ana") }
     fun soyle(m: String) { s.launch { kutu.currentSnackbarData?.dismiss(); kutu.showSnackbar(m) } }
     /** Sunucuda bir iş yapar; hata olursa kullanıcıya söyler. */
-    fun yap(bitince: () -> Unit = {}, is_: suspend () -> Unit) { s.launch { try { is_() } catch (e: ApiHata) { soyle(e.message ?: "Bir sorun oluştu.") } finally { bitince() } } }
+    fun yap(bitince: () -> Unit = {}, is_: suspend () -> Unit) { s.launch(Dispatchers.Main) { try { is_() } catch (e: ApiHata) { soyle(e.message ?: "Bir sorun oluştu.") } finally { bitince() } } }
 }
 val LocalArac = staticCompositionLocalOf<Araclar> { error("yok") }
 

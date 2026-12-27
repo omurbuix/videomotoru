@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @Composable
@@ -46,7 +47,7 @@ fun GirisEkrani() {
     var hata by remember { mutableStateOf("") }
     var bilgi by remember { mutableStateOf("") }
     var bekle by remember { mutableStateOf(false) }
-    fun yap(is_: suspend () -> Unit) { if (bekle) return; bekle = true; hata = ""; bilgi = ""; s.launch { try { is_() } catch (e: ApiHata) { hata = e.message ?: "" } finally { bekle = false } } }
+    fun yap(is_: suspend () -> Unit) { if (bekle) return; bekle = true; hata = ""; bilgi = ""; s.launch(Dispatchers.Main) { try { is_() } catch (e: ApiHata) { hata = e.message ?: "" } finally { bekle = false } } }
     fun gir() = yap {
         val j = Api.yolla("giris", "eposta" to eposta.trim(), "sifre" to sifre, "cihaz" to Api.cihazAdi())
         if (j.optBoolean("kod_gerek")) { bilet = j.yazi("bilet"); telegram = j.optBoolean("telegram"); hata = j.yazi("not"); kod = "" } else { sifre = ""; Api.girdi(j.getString("anahtar")) }
