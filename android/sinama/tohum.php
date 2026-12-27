@@ -11,7 +11,7 @@ file_put_contents("$kok/config.php", '<?php return ' . var_export(['site_adi' =>
 foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan'] as $d) require "$kok/inc/$d.php";
 semayi_guncelle();
 sistem_yaz('iki_zorunlu', '0');
-sorgu("INSERT INTO kullanicilar (ad,eposta,sifre,yonetici) VALUES ('Deneme Kişi','deneme@ornek.com',?,1)", [password_hash('deneme-sifre-1', PASSWORD_DEFAULT)]);
+sorgu("INSERT INTO kullanicilar (ad,eposta,sifre,yonetici,kota_gb) VALUES ('Deneme Kişi','deneme@ornek.com',?,1,0)", [password_hash('deneme-sifre-1', PASSWORD_DEFAULT)]);
 $renk = [[[250, 170, 110], [90, 60, 110]], [[120, 190, 220], [40, 90, 80]], [[60, 60, 110], [200, 120, 90]], [[240, 210, 150], [150, 70, 60]], [[150, 200, 170], [50, 60, 90]], [[210, 150, 170], [70, 50, 90]]];
 $kapak = function (int $n) use ($renk, $depo): string { // Basit bir manzara: gökyüzü, güneş, tepeler
     [$a, $b] = $renk[$n % 6];
