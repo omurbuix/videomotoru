@@ -55,7 +55,7 @@ function i_kur_bak(): never
         }
     } catch (Hata) {
     }
-    json(['tamam' => true, 'id' => $k['id'], 'ad' => $k['ad'], 'resim' => $k['resim'], 'adres' => substr($k['link'], 12), 'son' => array_slice($son, 0, 4), 'var' => $var ? 'index.php?s=kanal&id=' . $var['id'] : '',
+    json(['tamam' => true, 'id' => $k['id'], 'ad' => $k['ad'], 'resim' => $k['resim'], 'adres' => substr($k['link'], 12), 'son' => array_slice($son, 0, 4), 'var' => $var ? 'index.php?s=kanal&id=' . $var['id'] : '', 'paylas' => bagli_sahip($k['id']) !== null,
         'sayi' => [['Abone', $k['abone'] === null ? 'Gizli' : sayi($k['abone'])], ['Video', sayi($k['video'])], ['Toplam izlenme', sayi($k['izlenme'])]]]);
 }
 function i_kur_ekle(): never
@@ -83,7 +83,7 @@ function kanal_bul_formu(string $nereden = ''): void
   <dl id="kur-sayi"></dl>
   <div id="kur-son" class="ks-son"></div>
   <p class="soluk" id="kur-not"></p>
-  <div class="dugmeler"><button type="button" id="kur-hayir">Başka kanal ara</button><button type="button" class="ana" id="kur-evet">Evet, bu kanalı ekle</button><a class="dugme ana" id="kur-ac" hidden>Kanalı aç</a></div>
+  <div class="dugmeler"><button type="button" id="kur-hayir">Başka kanal ara</button><button type="button" class="ana" id="kur-evet">Evet, bu kanalı ekle</button><a class="dugme ana" id="kur-ac" hidden>Kanalı aç</a><button type="button" id="kur-iste" hidden>İzleme izni iste</button></div>
 </div>
 <?php }
 /** Tek tuşla aktarma: linke gerek yok, Google hesabı seçilince kanal kendiliğinden gelir. */

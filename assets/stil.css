@@ -1300,3 +1300,8 @@ dialog.genis-d{width:min(720px,calc(100vw - 24px));max-width:none}
 @media (max-width:620px){.kp-film,.kp-dev{grid-template-columns:minmax(0,1fr)}.kp-durum{grid-template-columns:minmax(0,1fr)}.s48 .panel-ust{flex-wrap:wrap}.s48-sayi{text-align:left}.s48-g{gap:1px;margin-inline:.9rem}}
 i.kp-et.iyi,i.kp-et.kotu,i.kp-et.orta,i.kp-et.bos{color:#fff;border:0}
 .kp-dev.iyi,.kp-dev.kotu{color:var(--yazi)}
+
+/* ---------- Kanal paylaşma ---------- */
+.istek{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1rem;align-items:center;padding:1rem 1.2rem;margin-bottom:1rem}
+.istek p{display:grid;margin:0}
+@media (max-width:760px){.istek{grid-template-columns:auto minmax(0,1fr)}.istek .dugmeler{grid-column:1/-1}.yan [data-m=kapaklar]{display:none}}

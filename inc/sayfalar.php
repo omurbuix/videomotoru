@@ -111,7 +111,7 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
     if ($k['yonetici']) $menu('index.php?s=kanallar', 'Tüm kanallar', ikon('liste'), 'tum');
     if ($k['yonetici']) $menu('index.php?s=kullanicilar', 'Yönetim', ikon('kisiler'), 'kullanicilar');
     $menu('index.php?s=hesap', 'Hesabım', ikon('kisi'), 'hesap'); ?><button type="button" class="daha" data-ac="d-daha"><?= ikon('menu') ?><span>Daha</span></button></nav>
-  <nav class="yan-kanallar" aria-label="Kanallarım"><p>Kanallarım</p><?php foreach (array_slice($kanallar, 0, 7) as $c) $menu('index.php?s=kanal&id=' . $c['id'], $c['ad'], avatar($c), 'k' . $c['id']); foreach (surpriz_kilitli() as $g) $menu('index.php?s=surpriz&id=' . $g, SURPRIZ, surpriz_resim(), 'g' . $g); $menu('index.php?s=kanal-ekle', 'Kanal ekle', ikon('arti'), 'kanal-ekle') ?></nav>
+  <nav class="yan-kanallar" aria-label="Kanallarım"><p>Kanallarım</p><?php foreach (array_slice($kanallar, 0, 7) as $c) $menu('index.php?s=kanal&id=' . $c['id'], $c['ad'], avatar($c), 'k' . $c['id']); foreach (sorgu("SELECT k.* FROM ekip e JOIN kanallar k ON k.id=e.kanal_id WHERE e.kullanici_id=? AND e.yetki='izle' ORDER BY k.ad LIMIT 5", [$k['id']])->fetchAll() as $c) $menu('index.php?s=kanal&id=' . $c['id'], $c['ad'], avatar($c), 'k' . $c['id']); foreach (surpriz_kilitli() as $g) $menu('index.php?s=surpriz&id=' . $g, SURPRIZ, surpriz_resim(), 'g' . $g); $menu('index.php?s=kanal-ekle', 'Kanal ekle', ikon('arti'), 'kanal-ekle') ?></nav>
   <form method="post"><?= csrf() ?><button name="islem" value="cikis" data-ipucu="Çıkış yap" aria-label="Çıkış yap"><?= ikon('cikis') ?><span>Çıkış yap</span></button></form>
 </aside>
 <div class="govde">
@@ -504,10 +504,11 @@ function s_kanal(array $c): void
     $say = array_count_values(array_column($l, 'durum'));
     $benim = $c['kullanici_id'] === ben()['id'];
     $sahip = $benim ? null : satir('SELECT ad FROM kullanicilar WHERE id=?', [$c['kullanici_id']]);
-    ust($c['ad'], $benim ? 'k' . $c['id'] : 'tum', $benim, $benim ? [] : [['Tüm kanallar', 'index.php?s=kanallar'], [$sahip['ad'], 'index.php?s=uye&id=' . $c['kullanici_id']]]); ?>
+    $pay = !$benim && ekip_izler($c['id']); // Yönetici de olsa paylaşılan kanalı paylaşılmış olarak görür
+    ust($c['ad'], $benim || $pay ? 'k' . $c['id'] : 'tum', $benim, $benim ? [] : ($pay ? [['Ekip işlerim', 'index.php?s=ekip']] : [['Tüm kanallar', 'index.php?s=kanallar'], [$sahip['ad'], 'index.php?s=uye&id=' . $c['kullanici_id']]])); if ($benim) istek_serit($c) ?>
 <div class="baslik">
   <div class="kimlik"><?= avatar($c) ?><div><h1><?= h($c['ad']) ?></h1><a href="<?= h($c['link']) ?>" target="_blank" rel="noopener"><?= h(rawurldecode(preg_replace('~^https?://(www\.)?~', '', $c['link']))) . ikon('dis') ?></a></div></div>
-  <?php if (!$benim): ?><a class="dugme" href="index.php?s=uye&id=<?= $c['kullanici_id'] ?>"><?= ikon('kisi') ?><?= h($sahip['ad']) ?> kullanıcısının kanalı</a><?php else: ?>
+  <?php if ($pay): ?><div class="dugmeler"><span class="soluk"><?= h($sahip['ad']) ?> seninle paylaştı</span><a class="dugme" href="index.php?s=kapaklar&kanal=<?= $c['id'] ?>"><?= ikon('resim') ?>Kapaklar</a><a class="dugme ana" href="index.php?s=analiz&kanal=<?= $c['id'] ?>"><?= ikon('grafik') ?>Analiz</a></div><?php elseif (!$benim): ?><a class="dugme" href="index.php?s=uye&id=<?= $c['kullanici_id'] ?>"><?= ikon('kisi') ?><?= h($sahip['ad']) ?> kullanıcısının kanalı</a><?php else: ?>
   <div class="dugmeler"><?php tazele_dugme() ?><button data-ac="kanal-form"><?= ikon('kalem') ?>Düzenle</button><a class="dugme" href="index.php?s=toplu&kanal=<?= $c['id'] ?>"><?= ikon('yukle') ?>Toplu yükle</a><a class="dugme ana" href="index.php?s=video&kanal=<?= $c['id'] ?>"><?= ikon('arti') ?>Film ekle</a></div><?php endif ?>
 </div>
 <?php if ($c['notlar']): ?><p class="not"><?= nl2br(h($c['notlar'])) ?></p><?php endif;
@@ -602,12 +603,14 @@ function yt_gonder_dialog(array $v): void
 /** Yöneticinin başkasının filmine salt okunur bakışı. */
 function s_video_izle(array $v): void
 {
-    ust($v['baslik'], 'tum', false, [['Tüm kanallar', 'index.php?s=kanallar'], [$v['kanal_ad'], 'index.php?s=kanal&id=' . $v['kanal_id']]]); ?>
+    ust($v['baslik'], ekip_izler($v['kanal_id']) ? 'k' . $v['kanal_id'] : 'tum', false, [...(ben()['yonetici'] ? [['Tüm kanallar', 'index.php?s=kanallar']] : []), [$v['kanal_ad'], 'index.php?s=kanal&id=' . $v['kanal_id']]]); ?>
 <div class="baslik"><h1><?= h($v['baslik']) ?></h1><div class="dugmeler"><?= rozet($v['durum']) ?><?php if ($v['link']): ?><a class="dugme" href="<?= h($v['link']) ?>" target="_blank" rel="noopener"><?= ikon('dis') ?>YouTube'da aç</a><?php endif ?></div></div>
 <?php if ($v['izlenme'] !== null): ?><dl class="kutular<?= isset($v['ort_sure']) ? '' : ' uclu' ?>"><?php kutu('goz', 'İzlenme', sayi($v['izlenme'])); kutu('begeni', 'Beğeni', sayi($v['begeni'])); kutu('yorum', 'Yorum', sayi($v['yorum'])); if (isset($v['ort_sure'])) kutu('oynat', 'Ortalama izlenme', sure((int)$v['ort_sure']), '<p class="artis">filmin %' . sayi($v['ort_yuzde']) . ' kadarı</p>') ?></dl><?php endif ?>
 <div class="video-sayfa"><section class="panel">
-  <?php if ($v['dosya']): ?><video controls preload="metadata" src="index.php?s=medya&t=video&id=<?= $v['id'] ?>" poster="<?= h(kapak_url($v)) ?>"></video><?php elseif ($v['link']): yt_oynatici($v); else: ?><p class="soluk ic">Bu filmin dosyası henüz yüklenmemiş.</p><?php endif ?>
+  <?php if ($v['dosya'] && !(!ben()['yonetici'] && ekip_izler($v['kanal_id']))): ?><video controls preload="metadata" src="index.php?s=medya&t=video&id=<?= $v['id'] ?>" poster="<?= h(kapak_url($v)) ?>"></video><?php elseif ($v['link']): yt_oynatici($v); else: ?><p class="soluk ic">Bu filmin dosyası henüz yüklenmemiş.</p><?php endif ?>
 </section><section class="panel ic"><h2>Açıklama</h2><p class="soluk"><?= $v['aciklama'] === '' ? 'Açıklama yazılmamış.' : nl2br(h($v['aciklama'])) ?></p></section></div>
+<?php film_veri_paneli($v); ?>
+<script src="assets/grafikler.js?v=<?= filemtime(KOK . '/assets/grafikler.js') ?>" defer></script>
 <?php alt();
 }
 

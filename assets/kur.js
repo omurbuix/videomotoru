@@ -26,6 +26,8 @@
       $('#kur-evet').hidden = !!j.var;
       $('#kur-ac').hidden = !j.var;
       $('#kur-ac').href = j.var || '#';
+      $('#kur-iste').hidden = !j.paylas; $('#kur-iste').disabled = false;
+      if (j.paylas) $('#kur-not').textContent = 'Bu kanal panelde başka bir üyeye bağlı. İzin istersen onaylayınca bütün istatistiklerini görürsün.' + (j.var ? '' : ' Kanal seninse kendin de ekleyebilirsin.');
       goster(true);
       (j.var ? $('#kur-ac') : $('#kur-evet')).focus();
     } catch (h) { hata.textContent = h.message; }
@@ -33,6 +35,11 @@
     d.textContent = 'Kanalı bul';
   });
   $('#kur-hayir')?.addEventListener('click', () => { sifirla(); hata.textContent = ''; const l = $('#kur-link'); l.value = ''; l.focus(); });
+  $('#kur-iste')?.addEventListener('click', async e => {
+    e.target.disabled = true; hata.textContent = '';
+    try { $('#kur-not').textContent = (await gonder('kanal_istek', alanlar({ yt }))).mesaj; e.target.hidden = true; }
+    catch (h) { hata.textContent = h.message; e.target.disabled = false; }
+  });
   $('#kur-evet')?.addEventListener('click', async e => {
     e.target.disabled = true;
     try { location.href = (await gonder('kur_ekle', alanlar({ yt, nereden: bul.dataset.nereden }))).git; }

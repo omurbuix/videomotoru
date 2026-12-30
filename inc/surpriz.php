@@ -67,6 +67,12 @@ function surpriz_ort(array $b, int $kid, bool $hep = false): array
         foreach ($k['film'] as $f) { if ($var) break; $var = mb_strlen($f['baslik']) >= 8 && mb_stripos($yazi, mb_substr($f['baslik'], 0, 25)) !== false; }
         if ($var) return ['baslik' => SURPRIZ, 'metin' => 'Bu kanalda yeni bir gelişme var. Görmek için kilidi aç.', 'url' => 'index.php?s=surpriz&id=' . $k['id']] + $b;
     }
+    // Başkasının kanalı sonradan gizlendiyse eski paylaşım bildirimlerinde de adı kalmasın.
+    static $yabanci = null;
+    $yabanci ??= surpriz_ham(fn() => sorgu('SELECT id, ad, kullanici_id FROM kanallar WHERE gizli=1')->fetchAll());
+    parse_str((string)parse_url($b['url'], PHP_URL_QUERY), $u);
+    foreach ($yabanci as $k) if ((int)$k['kullanici_id'] !== $kid && (($k['ad'] !== '' && mb_stripos($b['baslik'] . "\n" . $b['metin'], $k['ad']) !== false) || (($u['s'] ?? '') === 'kanal' && (int)($u['id'] ?? 0) === (int)$k['id'])))
+        return ['baslik' => 'Kanal artık görünmüyor', 'metin' => 'Bu bildirimin ait olduğu kanal kapatıldı.', 'url' => 'index.php'] + $b;
     return $b;
 }
 

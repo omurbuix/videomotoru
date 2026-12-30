@@ -133,14 +133,14 @@ function videom(int $id): array
 // Yönetici başkalarının kanal ve filmlerini görür ama değiştiremez: değişiklikler hep kanalim() ve videom() ister.
 function kanal_oku(int $id): array
 {
-    if (!ben()['yonetici']) return kanalim($id);
+    if (!ben()['yonetici']) return ekip_izler($id) ? satir('SELECT * FROM kanallar WHERE id=?', [$id]) ?? throw new Hata('Kanal bulunamadı.') : kanalim($id);
     return satir('SELECT * FROM kanallar WHERE id=?', [$id]) ?? throw new Hata('Kanal bulunamadı.');
 }
 function video_oku(int $id): array
 {
     if (!ben()['yonetici']) {
         $v = satir('SELECT v.*, k.ad kanal_ad, k.kullanici_id FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE v.id=?', [$id]);
-        return $v && $v['kullanici_id'] !== ben()['id'] && ekip_yetkili($v['kanal_id'], 'yukle') ? $v : videom($id);
+        return $v && $v['kullanici_id'] !== ben()['id'] && (ekip_yetkili($v['kanal_id'], 'yukle') || ekip_izler($v['kanal_id'])) ? $v : videom($id);
     }
     return satir('SELECT v.*, k.ad kanal_ad, k.kullanici_id FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE v.id=?', [$id]) ?? throw new Hata('Video bulunamadı.');
 }
