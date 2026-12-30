@@ -5,7 +5,7 @@ declare(strict_types=1);
 const SURPRIZ = 'Sürpriz Kanal';
 const SURPRIZ_SURE = 1800; // Dokunulmazsa bu kadar saniye sonra kendiliğinden kilitlenir
 const SURPRIZ_TABLO = ['kanallar' => 'id', 'kanal_gun' => 'kanal_id', 'videolar' => 'kanal_id', 'yt_atla' => 'kanal_id', 'seriler' => 'kanal_id', 'kazanc_gun' => 'kanal_id', 'yorumlar' => 'kanal_id', 'kanal_analiz' => 'kanal_id', 'api_anahtar' => 'kanal_id', 'ekip' => 'kanal_id',
-    'video_gun' => 'video_id', 'yt_gonderim' => 'video_id', 'video_analiz' => 'video_id', 'api_kayit' => 'video_id', 'uzak_al' => 'video_id', 'film_ceviri' => 'video_id', 'video_saat' => 'video_id', 'video_kapak' => 'video_id', 'film_veri' => 'video_id', 'kanal_istek' => 'kanal_id', 'film_secenek' => 'video_id', 'kapak_yaris' => 'video_id'];
+    'video_gun' => 'video_id', 'yt_gonderim' => 'video_id', 'video_analiz' => 'video_id', 'api_kayit' => 'video_id', 'uzak_al' => 'video_id', 'film_ceviri' => 'video_id', 'video_saat' => 'video_id', 'video_kapak' => 'video_id', 'film_veri' => 'video_id', 'kanal_istek' => 'kanal_id', 'film_secenek' => 'video_id', 'kapak_yaris' => 'video_id', 'film_not' => 'video_id'];
 
 /** Kilitli kanallar sorguların kaynağından çıkarılır; böylece tek tek sayfalara güvenmek gerekmez. */
 function surpriz_sql(string $sql): string

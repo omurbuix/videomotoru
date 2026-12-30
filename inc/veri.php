@@ -131,12 +131,13 @@ function kapak_yaz(int $kanal, array $film, string $csv): void
     foreach ($gunler as $g => $l) foreach ($l as $i => [$n, $o]) sorgu('REPLACE INTO video_kapak (video_id,gun,gosterim,oran) VALUES (?,?,?,?)', [$i, $g, $n, $o]);
 }
 /** Film başına gösterim ve tıklama yüzdesi: [video_id => ['g'=>, 'o'=>, 'k'=> kanal ortalamasına oranı]] */
+function ctr_kat(): int { static $k = null; return $k ??= (float)surpriz_ham(fn() => deger('SELECT COALESCE(MAX(oran),0) FROM video_kapak WHERE gosterim>0')) > 1 ? 1 : 100; }
 function kapak_ozet(array $videolar, int $gun = 28): array
 {
     static $kat = null;
     if (!$videolar) return [];
     // Google oranı 0,05 ya da 5 biçiminde verebilir; bütün kayıtların en büyüğü 1'i aşmıyorsa kesirdir.
-    $kat ??= (float)surpriz_ham(fn() => deger('SELECT COALESCE(MAX(oran),0) FROM video_kapak WHERE gosterim>0')) > 1 ? 1 : 100;
+    $kat ??= ctr_kat();
     $o = [];
     $kan = array_column($videolar, 'kanal_id', 'id');
     $t = [];

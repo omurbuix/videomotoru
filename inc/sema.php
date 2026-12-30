@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 21;
+const SEMA = 22;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -185,6 +185,13 @@ function semayi_guncelle(): void
             db()->exec("CREATE TABLE IF NOT EXISTS kapak_yaris (id INT AUTO_INCREMENT PRIMARY KEY, video_id INT NOT NULL, basla DATETIME NOT NULL, gun INT NOT NULL, sira INT NOT NULL DEFAULT 0, tur_basla DATETIME NOT NULL, bitti DATETIME NULL, kazanan INT NULL, eski VARCHAR(80) NOT NULL DEFAULT '', hata VARCHAR(250) NOT NULL DEFAULT '', veri TEXT NOT NULL, KEY (video_id), FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE) $e");
             sutun_ekle('videolar', 'secim_elle', 'TINYINT NOT NULL DEFAULT 0');
             sistem_yaz('sema', '21');
+        }
+        if ((int)sistem('sema', '1') < 22) {
+            $e = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+            db()->exec("CREATE TABLE IF NOT EXISTS film_not (id INT AUTO_INCREMENT PRIMARY KEY, video_id INT NOT NULL, kullanici_id INT NOT NULL, metin VARCHAR(500) NOT NULL, tamam TINYINT NOT NULL DEFAULT 0, zaman DATETIME NOT NULL, KEY (video_id), FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE, FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE) $e");
+            db()->exec("CREATE TABLE IF NOT EXISTS giderler (id INT AUTO_INCREMENT PRIMARY KEY, kullanici_id INT NOT NULL, ad VARCHAR(60) NOT NULL, tutar DOUBLE NOT NULL, para VARCHAR(3) NOT NULL, aylik TINYINT NOT NULL DEFAULT 0, bas DATE NOT NULL, bit DATE NULL, KEY (kullanici_id), FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE) $e");
+            db()->exec("CREATE TABLE IF NOT EXISTS hedefler (id INT AUTO_INCREMENT PRIMARY KEY, tur VARCHAR(10) NOT NULL, hedef BIGINT NOT NULL, bas DATE NOT NULL, bit DATE NOT NULL, acan INT NOT NULL, tamam DATETIME NULL) $e");
+            sistem_yaz('sema', '22');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");

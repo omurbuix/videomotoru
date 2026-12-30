@@ -44,7 +44,29 @@ function i_tutma(): never
         sorgu('REPLACE INTO video_analiz (video_id,veri,zaman) VALUES (?,?,?)', [$v['id'], $r['veri'], date('Y-m-d H:i:s')]);
     }
     $l = json_decode($r['veri'], true) ?: [];
-    json(['tamam' => true, 'egri' => $l, 'yorum' => tutma_yorumu($l, (int)$v['sure'])]);
+    json(['tamam' => true, 'egri' => $l, 'yorum' => tutma_yorumu($l, (int)$v['sure']), 'shorts' => shorts_yeri($l, (int)$v['sure'])]);
+}
+/** Kısa videoya en uygun 45 saniyelik bölümler: benzerlerine göre iyi tutan ya da geri sarılan yerler. */
+function shorts_yeri(array $l, int $sure): array
+{
+    $n = count($l);
+    if ($n < 20 || $sure < 180) return [];
+    $en = 45;
+    $w = max(2, (int)round($en / $sure * $n));
+    $p = [];
+    for ($i = (int)ceil($n * .04); $i + $w < $n * .96; $i++) {
+        $d = array_slice($l, $i, $w);
+        $p[$i] = array_sum(array_column($d, 2)) / $w + 4 * max(0, max(array_column($d, 1)) - $d[0][1]);
+    }
+    arsort($p);
+    $o = [];
+    foreach ($p as $i => $x) {
+        $b = (int)round($l[$i][0] * $sure);
+        if (array_filter($o, fn($y) => abs($y[0] - $b) < $en * 1.5)) continue;
+        $o[] = [$b, min($sure, $b + $en)];
+        if (count($o) === 3) break;
+    }
+    return $o;
 }
 function tutma_yorumu(array $l, int $sure): array
 {
@@ -68,7 +90,8 @@ function tutma_paneli(array $v): void
 {
     if ($v['link'] === '' || $v['izlenme'] < 30) return;
     if (!deger("SELECT 1 FROM kanallar WHERE id=? AND yt_yetki<>''", [$v['kanal_id']])) return; ?>
-<section class="panel" id="tutma-panel" data-film="<?= $v['id'] ?>" data-sure="<?= (int)$v['sure'] ?>"><div class="panel-ust"><div><h2>İzleyici nerede ayrılıyor?</h2><p class="soluk">Filmin her anında kalan izleyici oranı</p></div></div><div id="tutma" class="grafik-kutu" role="img" aria-label="İzleyici tutma eğrisi"><p class="soluk">Yükleniyor</p></div><ul id="tutma-yorum" class="notlar"></ul></section>
+<section class="panel" id="tutma-panel" data-film="<?= $v['id'] ?>" data-sure="<?= (int)$v['sure'] ?>" data-yt="<?= yt_video_id($v['link']) ?>" data-dosya="<?= $v['dosya'] ? h('index.php?s=medya&t=video&id=' . $v['id']) : '' ?>"><div class="panel-ust"><div><h2>İzleyici nerede ayrılıyor?</h2><p class="soluk">Filmin her anında kalan izleyici oranı</p></div></div><div id="tutma" class="grafik-kutu" role="img" aria-label="İzleyici tutma eğrisi"><p class="soluk">Yükleniyor</p></div><ul id="tutma-yorum" class="notlar"></ul></section>
+<script src="assets/shorts.js?v=<?= filemtime(KOK . '/assets/shorts.js') ?>" defer></script>
 <?php }
 
 /* ---------- Öneriler ---------- */

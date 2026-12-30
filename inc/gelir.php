@@ -49,7 +49,7 @@ function para(float $x, string $p): string
     $s = number_format($x, abs($x) < 100 ? 2 : 0, ',', '.');
     return $p === 'tl' ? "₺$s" : "$$s";
 }
-function ortanca(array $l): float { sort($l); $n = count($l); return $n % 2 ? $l[intdiv($n, 2)] : ($l[$n / 2 - 1] + $l[$n / 2]) / 2; }
+function ortanca(array $l): float { $l = array_map('floatval', $l); sort($l); $n = count($l); return $n % 2 ? $l[intdiv($n, 2)] : ($l[$n / 2 - 1] + $l[$n / 2]) / 2; }
 /** Hangi gün ve saatte yayınlanan filmler ilk haftada daha çok izlenmiş? */
 function en_iyi_saat(array $k): ?array
 {
@@ -141,6 +141,7 @@ function s_kazanc(): void
 <?php endif;
     if ($yil > 0) rpm_karti($kanallar, $p, $g);
     tahmin_karti($kanallar);
+    gider_karti($p, $g);
     kazanc_karti($kanallar);
     alt();
 }

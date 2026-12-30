@@ -56,6 +56,7 @@
   const p = $('#tutma-panel');
   if (p) gonder('tutma', alanlar({ id: p.dataset.film })).then(j => {
     const k = $('#tutma'), e = j.egri, sure = +p.dataset.sure;
+    document.dispatchEvent(new CustomEvent('tutma', { detail: j }));
     if (e.length < 5) { k.replaceChildren(Object.assign(document.createElement('p'), { className: 'soluk', textContent: 'Eğri için henüz yeterli izlenme yok.' })); return; }
     $('#tutma-yorum').replaceChildren(...j.yorum.map(m => Object.assign(document.createElement('li'), { textContent: m })));
     const H = 230, SOL = 46, ALT = 28, UST = 10, enb = Math.max(1, ...e.map(d => d[1]));
