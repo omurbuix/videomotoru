@@ -176,6 +176,7 @@ function yt_erisim(int $kanal): string
 /** Filmi elle gönderme formu. */
 function i_yt_basla(): never
 {
+    if (!panelden_yayin()) throw new Hata('Filmler panelden gönderilmiyor. Hazır paketi indirip YouTube\'a kendin yükle.');
     $v = videom((int)($_POST['id'] ?? 0));
     $z = is_string($_POST['gizlilik'] ?? null) ? $_POST['gizlilik'] : '';
     if (!in_array($z, ['public', 'unlisted', 'private', 'zamanla'], true)) throw new Hata('Kimlerin görebileceğini seç.');

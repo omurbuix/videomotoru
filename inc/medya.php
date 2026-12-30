@@ -6,7 +6,8 @@ function medya_gonder(): never
 {
     $v = video_oku((int)($_GET['id'] ?? 0));
     session_write_close();
-    $kapak = ($_GET['t'] ?? '') === 'kapak';
+    $kapak = in_array($_GET['t'] ?? '', ['kapak', 'secenek'], true);
+    if (($_GET['t'] ?? '') === 'secenek') $v['kapak'] = (string)deger("SELECT deger FROM film_secenek WHERE id=? AND video_id=? AND tur='kapak'", [(int)($_GET['k'] ?? 0), $v['id']]);
     // İstatistik için paylaşılan kanalda ham film dosyası verilmez.
     if (!$kapak && $v['kullanici_id'] !== ben()['id'] && !ben()['yonetici'] && yalniz_izler($v['kanal_id'])) { http_response_code(403); exit('Bu dosyayı yalnızca kanal sahibi açabilir.'); }
     $ad = $kapak ? $v['kapak'] : $v['dosya'];

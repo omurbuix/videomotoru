@@ -62,10 +62,10 @@ function otomasyon_karti(array $k): void
     $bagli = $k['yt_yetki'] !== '';
     $l = [
         ['d-plan', 'takvim', 'sari', 'Yayın planı', $p ? 'Haftada ' . count($p) . ' film' : 'Gün ve saat seç', (bool)$p],
-        [$bagli ? 'd-oto' : '', 'roket', 'mor', 'Otomatik gönderim', !$bagli ? 'Önce hesabı bağla' : ($k['oto'] ? 'Açık' : 'Kapalı'), $bagli && $k['oto']],
+        !panelden_yayin() ? null : [$bagli ? 'd-oto' : '', 'roket', 'mor', 'Otomatik gönderim', !$bagli ? 'Önce hesabı bağla' : ($k['oto'] ? 'Açık' : 'Kapalı'), $bagli && $k['oto']],
         ['d-ceviri', 'dis', 'mavi', 'Çeviri', $dil ? count($dil) . ' dile çevriliyor' : 'Kapalı', (bool)$dil],
         ['d-temizle', 'depo', 'yesil', 'Depo temizliği', $k['temizle'] ? TEMIZLE_GUN[$k['temizle']] : 'Kapalı' . ($yer ? ', ' . boyut($yer) . ' açılabilir' : ''), (bool)$k['temizle']],
-        ['d-ekip', 'kisiler', 'turuncu', 'Paylaş ve ekip', $ekip ? "$ekip kişi" : 'Yalnızca sen', $ekip > 0]]; ?>
+        ['d-ekip', 'kisiler', 'turuncu', 'Paylaş ve ekip', $ekip ? "$ekip kişi" : 'Yalnızca sen', $ekip > 0]]; $l = array_filter($l); ?>
 <section class="ot-dizi" aria-label="Otomasyon"><?php foreach ($l as [$d, $ik, $renk, $ad, $m, $ac]): ?><<?= $d ? 'button type="button" data-ac="' . $d . '"' : 'a href="index.php?s=kanal-ekle&kanal=' . $k['id'] . '"' ?> class="ot r-<?= $renk ?>"><span class="ib r-<?= $renk ?>"><?= ikon($ik) ?></span><span><b><?= $ad ?></b><small><?= h($m) ?></small></span><i class="<?= $ac ? 'acik' : '' ?>"></i></<?= $d ? 'button' : 'a' ?>><?php endforeach ?></section>
 <?php }
 function otomasyon_dialoglari(array $k): void

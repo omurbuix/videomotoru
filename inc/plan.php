@@ -64,7 +64,7 @@ function i_oto_ayar(): never
 /** Zamanlanmış görevde çalışır: yarım kalan gönderimleri sürdürür, sırası gelen filmleri yollar. */
 function oto_gonder(int $sure): void
 {
-    if (!yt_gonderim_acik() || !deger("SELECT GET_LOCK('film_oto', 0)")) return;
+    if (!panelden_yayin() || !yt_gonderim_acik() || !deger("SELECT GET_LOCK('film_oto', 0)")) return;
     $son = time() + $sure;
     $birak = function (int $id): void { while (deger('SELECT RELEASE_LOCK(?)', ['film_yt_' . $id])); };
     $surdur = function (int $id) use ($son): bool {

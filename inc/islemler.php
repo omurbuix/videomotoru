@@ -108,6 +108,8 @@ function i_kullanici_sil(): void
     $id = (int)($_POST['id'] ?? 0);
     if ($id === ben()['id']) throw new Hata('Kendi hesabını silemezsin.');
     $v = sorgu('SELECT v.* FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.kullanici_id=?', [$id])->fetchAll();
+    foreach ($v as &$x) $x['ek_kapak'] = ek_kapaklar($x['id']);
+    unset($x);
     sorgu('DELETE FROM kullanicilar WHERE id=?', [$id]);
     array_map('video_dosyalarini_sil', $v);
     git('index.php?s=kullanicilar', 'Kullanıcı ve videoları silindi.');
@@ -115,6 +117,7 @@ function i_kullanici_sil(): void
 function i_sistem_ayar(): void
 {
     sistem_yaz('kayit_acik', isset($_POST['kayit_acik']) ? '1' : '0');
+    sistem_yaz('panelden_yayin', isset($_POST['panelden_yayin']) ? '1' : '0');
     sistem_yaz('varsayilan_kota', (string)kota_al('varsayilan_kota'));
     if (metin('yt_anahtar', 200) !== '') i_yt_anahtar();
     git('index.php?s=kullanicilar', 'Ayarlar kaydedildi.');
@@ -211,6 +214,7 @@ function i_video_kaydet(): void
     $seri = $seri && deger('SELECT 1 FROM seriler WHERE id=? AND kanal_id=?', [$seri, $kanal['id']]) ? $seri : null;
     $bolum = (int)($_POST['bolum'] ?? 0);
     if (isset($_POST['seri_id']) || ($eski && $eski['kanal_id'] !== $kanal['id'])) seri_ata(satir('SELECT * FROM videolar WHERE id=?', [$id]), $seri, $seri ? ($bolum > 0 && $bolum < 10000 ? $bolum : sonraki_bolum($seri)) : null);
+    if ($eski) secenek_baslik_esle($id);
     if ($link !== ($eski['link'] ?? '')) {
         sorgu('UPDATE videolar SET izlenme=NULL, begeni=NULL, yorum=NULL, yayin_an=NULL, ilk_hafta=NULL, gelir_usd=NULL, gelir_tl=NULL, seri_oge=\'\', dk=NULL, ort_sure=NULL, ort_yuzde=NULL WHERE id=?', [$id]);
         sorgu('UPDATE kanallar SET yt_zaman=NULL WHERE id=?', [$kanal['id']]);
@@ -221,6 +225,7 @@ function i_video_sil(): void
 {
     $v = videom((int)($_POST['id'] ?? 0));
     if ($y = yt_video_id($v['link'])) sorgu('INSERT IGNORE INTO yt_atla (kanal_id,yt) VALUES (?,?)', [$v['kanal_id'], $y]);
+    $v['ek_kapak'] = ek_kapaklar($v['id']);
     sorgu('DELETE FROM videolar WHERE id=?', [$v['id']]);
     video_dosyalarini_sil($v);
     git('index.php?s=kanal&id=' . $v['kanal_id'], 'Video silindi.');
@@ -234,22 +239,32 @@ function gelen_dosya(): string
 }
 function kapak_koy(array $v, string $dosya): string
 {
-    $ad = bin2hex(random_bytes(16)) . '.jpg';
-    if (!copy($dosya, depo('kapak/' . $ad))) throw new Hata('Kapak kaydedilemedi, sunucuda yer kalmamış olabilir.');
+    $ad = kapak_kopya($dosya);
     sorgu('UPDATE videolar SET kapak=? WHERE id=?', [$ad, $v['id']]);
     if ($v['kapak'] && is_file(depo('kapak/' . $v['kapak']))) unlink(depo('kapak/' . $v['kapak']));
     return $ad;
 }
+function kapak_kopya(string $dosya): string
+{
+    $ad = bin2hex(random_bytes(16)) . '.jpg';
+    if (!copy($dosya, depo('kapak/' . $ad))) throw new Hata('Kapak kaydedilemedi, sunucuda yer kalmamış olabilir.');
+    return $ad;
+}
 /** Dışarıdan gelen görseli denetler, en çok 1280 piksel genişliğinde JPEG yapar. */
 function kapak_isle(array $v, string $dosya): void
+{
+    $ad = kapak_dosyala($dosya);
+    sorgu('UPDATE videolar SET kapak=? WHERE id=?', [$ad, $v['id']]);
+    if ($v['kapak'] && is_file(depo('kapak/' . $v['kapak']))) unlink(depo('kapak/' . $v['kapak']));
+}
+function kapak_dosyala(string $dosya): string
 {
     $b = filesize($dosya) <= 15728640 ? @getimagesize($dosya) : false;
     if (!$b || !in_array($b[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || $b[0] < 100 || $b[1] < 100) throw new Hata('Kapak görseli okunamadı. JPG, PNG ya da WEBP olmalı ve 15 MB sınırını aşmamalı.');
     if ($b[0] * $b[1] > 26000000) throw new Hata('Kapak görseli çok büyük. 1280x720 hazırla.');
     if (!function_exists('imagecreatefromstring')) {
         if ($b[2] !== IMAGETYPE_JPEG || filesize($dosya) > 2000000) throw new Hata('Kapağı 1280x720 JPG olarak ve 2 MB altında gönder.');
-        kapak_koy($v, $dosya);
-        return;
+        return kapak_kopya($dosya);
     }
     $g = @imagecreatefromstring((string)file_get_contents($dosya)) ?: throw new Hata('Kapak görseli okunamadı.');
     $en = min(1280, $b[0]);
@@ -260,7 +275,7 @@ function kapak_isle(array $v, string $dosya): void
     $f = tempnam(sys_get_temp_dir(), 'kap');
     try {
         for ($k = 90; $k >= 50; $k -= 10) { imagejpeg($y, $f, $k); clearstatcache(); if (filesize($f) <= 2000000) break; }
-        kapak_koy($v, $f);
+        return kapak_kopya($f);
     } finally { @unlink($f); }
 }
 /** Tarayıcı görseli önceden 1280 piksele küçültüp JPEG yapar. */

@@ -611,7 +611,7 @@ function s_video_izle(array $v): void
 <div class="video-sayfa"><section class="panel">
   <?php if ($v['dosya'] && !(!ben()['yonetici'] && yalniz_izler($v['kanal_id']))): ?><video controls preload="metadata" src="index.php?s=medya&t=video&id=<?= $v['id'] ?>" poster="<?= h(kapak_url($v)) ?>"></video><?php elseif ($v['link']): yt_oynatici($v); else: ?><p class="soluk ic">Bu filmin dosyası henüz yüklenmemiş.</p><?php endif ?>
 </section><section class="panel ic"><h2>Açıklama</h2><p class="soluk"><?= $v['aciklama'] === '' ? 'Açıklama yazılmamış.' : nl2br(h($v['aciklama'])) ?></p></section></div>
-<?php film_veri_paneli($v); ?>
+<?php if ($v['link'] === '') secenek_paneli($v); film_veri_paneli($v); ?>
 <script src="assets/grafikler.js?v=<?= filemtime(KOK . '/assets/grafikler.js') ?>" defer></script>
 <?php alt();
 }
@@ -695,7 +695,7 @@ function s_video(): void
       </div>
     </section>
     <?php if ($v['id'] && $v['durum'] !== 'yayinda' && $v['link'] === ''): $hz = hazirlik($v); ?><section class="panel ic"><div class="hazir-ust"><?= halka((int)round(array_sum($hz) / count($hz) * 100)) ?><h2>Yayına hazırlık</h2></div><ul class="hazir-liste"><?php foreach ($hz as $a => $t): ?><li class="<?= $t ? 'tamam' : '' ?>"><?= $t ? ikon('onay') : '<i></i>' ?><?= HAZIRLIK[$a] ?></li><?php endforeach ?></ul></section><?php endif ?>
-    <?php if ($v['id'] && !$yard) yt_gonder_paneli($v) ?>
+    <?php if ($v['id'] && !$yard && (panelden_yayin() || $v['link'] !== '' || deger("SELECT 1 FROM yt_gonderim WHERE video_id=? AND oturum<>''", [$v['id']]))) yt_gonder_paneli($v); elseif ($v['id'] && !$yard) paket_paneli($v) ?>
     <section class="panel ic">
       <h2>Kapak</h2>
       <span class="kare buyuk"><?= ikon('video') ?><img id="kapak" src="<?= h($kapak) ?>" alt="Kapak görseli" <?= $kapak ? '' : 'hidden' ?>></span>
@@ -703,6 +703,7 @@ function s_video(): void
     </section>
   </div>
 </div>
+<?php secenek_paneli($v) ?>
 <div id="kayit-cubuk" hidden><span>Kaydedilmemiş değişiklik var</span><button class="ana">Kaydet</button></div>
 </form>
 <?php if ($v['id'] && !$yard): film_veri_paneli($v); tutma_paneli($v); ceviri_paneli($v); yt_gonder_dialog($v); ?>
@@ -771,6 +772,7 @@ function s_kullanicilar(): void
   <section class="panel form ic">
     <h2>Üyelik</h2>
     <label class="onay"><input type="checkbox" name="kayit_acik" <?= sistem('kayit_acik') === '1' ? 'checked' : '' ?>> İsteyen kendisi üye olabilsin</label>
+    <label class="onay"><input type="checkbox" name="panelden_yayin" <?= panelden_yayin() ? 'checked' : '' ?>> Filmler panelden YouTube'a gönderilebilsin</label>
     <label>Yeni üyenin depolama kotası (GB)<input type="number" name="varsayilan_kota" min="0" max="100000" value="<?= h(sistem('varsayilan_kota', '30')) ?>"><small>0 yazarsan sınırsız olur</small></label>
   </section>
   <div class="dugmeler sag"><button class="ana" name="islem" value="sistem_ayar">Ayarları kaydet</button></div>

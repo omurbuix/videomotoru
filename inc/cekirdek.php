@@ -164,8 +164,10 @@ function video_dosyalarini_sil(array $v): void
     $yollar = ['yarim/' . $v['id'] . '.part'];
     if ($v['dosya']) $yollar[] = 'video/' . $v['dosya'];
     if ($v['kapak']) $yollar[] = 'kapak/' . $v['kapak'];
+    foreach ($v['ek_kapak'] ?? [] as $x) $yollar[] = 'kapak/' . $x;
     foreach ($yollar as $y) if (is_file(depo($y))) unlink(depo($y));
 }
+function ek_kapaklar(int $film): array { return sorgu("SELECT deger FROM film_secenek WHERE video_id=? AND tur='kapak'", [$film])->fetchAll(PDO::FETCH_COLUMN); }
 /** Tek parça boyutu: 8 MB ya da sunucunun izin verdiği daha küçük değer. */
 function parca_boyutu(): int
 {

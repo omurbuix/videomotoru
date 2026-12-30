@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 20;
+const SEMA = 21;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -177,6 +177,14 @@ function semayi_guncelle(): void
             sutun_ekle('kullanicilar', 'paylas_yeni', 'TINYINT NOT NULL DEFAULT 0');
             db()->exec('UPDATE kanallar SET analiz_zaman=NULL WHERE pk_acik=1');
             sistem_yaz('sema', '20');
+        }
+        if ((int)sistem('sema', '1') < 21) {
+            $e = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+            db()->exec("CREATE TABLE IF NOT EXISTS film_secenek (id INT AUTO_INCREMENT PRIMARY KEY, video_id INT NOT NULL, tur VARCHAR(10) NOT NULL, deger VARCHAR(200) NOT NULL, puan INT NOT NULL, yz INT NULL, neden TEXT NOT NULL, secili TINYINT NOT NULL DEFAULT 0, olusma DATETIME NOT NULL, KEY (video_id, tur), FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE) $e");
+            db()->exec("CREATE TABLE IF NOT EXISTS film_oy (secenek_id INT NOT NULL, kullanici_id INT NOT NULL, puan INT NOT NULL, zaman DATETIME NOT NULL, PRIMARY KEY (secenek_id, kullanici_id), FOREIGN KEY (secenek_id) REFERENCES film_secenek(id) ON DELETE CASCADE, FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE) $e");
+            db()->exec("CREATE TABLE IF NOT EXISTS kapak_yaris (id INT AUTO_INCREMENT PRIMARY KEY, video_id INT NOT NULL, basla DATETIME NOT NULL, gun INT NOT NULL, sira INT NOT NULL DEFAULT 0, tur_basla DATETIME NOT NULL, bitti DATETIME NULL, kazanan INT NULL, eski VARCHAR(80) NOT NULL DEFAULT '', hata VARCHAR(250) NOT NULL DEFAULT '', veri TEXT NOT NULL, KEY (video_id), FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE) $e");
+            sutun_ekle('videolar', 'secim_elle', 'TINYINT NOT NULL DEFAULT 0');
+            sistem_yaz('sema', '21');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");

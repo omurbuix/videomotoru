@@ -149,7 +149,8 @@ function yt_aktar(array $k): void
         $gun = (new DateTime($o['contentDetails']['videoPublishedAt']))->setTimezone(new DateTimeZone('Europe/Istanbul'))->format('Y-m-d');
         // Aynı başlıklı, linki girilmemiş film varsa yenisi açılmaz, YouTube'daki ona bağlanır.
         $es = satir("SELECT id FROM videolar WHERE kanal_id=? AND link='' AND baslik=? LIMIT 1", [$k['id'], $baslik]);
-        if ($es) sorgu("UPDATE videolar SET link=?, durum='yayinda', yayin_tarihi=?, yt_kapak=? WHERE id=?", [$link, $gun, $kapak, $es['id']]);
+        $es ??= satir("SELECT v.id FROM videolar v JOIN film_secenek s ON s.video_id=v.id AND s.tur='baslik' WHERE v.kanal_id=? AND v.link='' AND s.deger=? LIMIT 1", [$k['id'], $baslik]);
+        if ($es) sorgu("UPDATE videolar SET baslik=?, link=?, durum='yayinda', yayin_tarihi=?, yt_kapak=? WHERE id=?", [$baslik, $link, $gun, $kapak, $es['id']]);
         else sorgu("INSERT INTO videolar (kanal_id,sira,baslik,aciklama,etiketler,link,durum,yayin_tarihi,notlar,yt_kapak) VALUES (?,?,?,?,'',?,'yayinda',?,'',?)",
             [$k['id'], ++$sira, $baslik, mb_substr($s['description'] ?? '', 0, 5000), $link, $gun, $kapak]);
     }
