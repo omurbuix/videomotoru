@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'rakip', 'ekip', 'seri', 'gelir', 'yorum', 'analiz', 'gorsel', 'gizlilik', 'baslangic', 'kur', 'uye', 'api', 'claude', 'merkez', 'islemler', 'medya', 'sayfalar', 'mobil'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'rakip', 'ekip', 'seri', 'gelir', 'yorum', 'analiz', 'veri', 'gorsel', 'gizlilik', 'baslangic', 'kur', 'uye', 'api', 'claude', 'merkez', 'islemler', 'medya', 'sayfalar', 'mobil'] as $d) require __DIR__ . "/inc/$d.php";
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -58,6 +58,7 @@ try {
         'kazanc' => s_kazanc(),
         'yorumlar' => s_yorumlar(),
         'analiz' => s_analiz(),
+        'kapaklar' => s_kapaklar(),
         'kanal' => s_kanal(kanal_oku((int)($_GET['id'] ?? 0))),
         'kanallar' => ben()['yonetici'] ? s_tum_kanallar() : s_kanallar(),
         'video' => s_video(),

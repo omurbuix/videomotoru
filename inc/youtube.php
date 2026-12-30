@@ -55,6 +55,7 @@ function yt_guncelle(array $kanallar): void
     $yer = implode(',', array_fill(0, count($idler), '?'));
     // Önce zaman yazılır: aynı anda açılan sayfalar aynı sorguyu tekrarlamaz.
     sorgu("UPDATE kanallar SET yt_zaman=NOW(), yt_hata='' WHERE id IN ($yer)", $idler);
+    $simdi = date('Y-m-d H:i:s');
     try {
         $kimlikli = [];
         foreach ($kanallar as $k) {
@@ -83,6 +84,7 @@ function yt_guncelle(array $kanallar): void
                 foreach ($vidler as $i) {
                     sorgu('UPDATE videolar SET izlenme=?, begeni=?, yorum=?, sure=COALESCE(sure,?), yayin_an=COALESCE(?,yayin_an) WHERE id=?', [$s['viewCount'] ?? null, $s['likeCount'] ?? null, $s['commentCount'] ?? null, $sure, $an, $i]);
                     if (isset($s['viewCount'])) sorgu('REPLACE INTO video_gun (video_id,gun,izlenme) VALUES (?,CURDATE(),?)', [$i, $s['viewCount']]);
+                    if (isset($s['viewCount'])) sorgu('INSERT IGNORE INTO video_saat (video_id,an,izlenme) VALUES (?,?,?)', [$i, $simdi, $s['viewCount']]);
                 }
             }
         }

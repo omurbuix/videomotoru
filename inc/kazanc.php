@@ -47,6 +47,7 @@ function yt_analiz(array $k): void
             foreach ($film[$r['video']] ?? [] as $i) sorgu('UPDATE videolar SET dk=?, ort_sure=?, ort_yuzde=? WHERE id=?', [(int)$r['estimatedMinutesWatched'], (int)$r['averageViewDuration'], (float)$r['averageViewPercentage'], $i]);
         yt_detay($k);
         yt_gelir($k);
+        veri_detay($k);
         yt_ilk_hafta($k);
     } catch (Hata $e) {
         sorgu('UPDATE kanallar SET analiz_hata=? WHERE id=?', [$e->getMessage(), $k['id']]);

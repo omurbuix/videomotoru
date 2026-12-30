@@ -38,6 +38,7 @@ const IKONLAR = [
     'takvim' => '<rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',
     'liste' => '<rect x="3.500" y="4.500" width="17" height="6" rx="1.800"/><rect x="3.500" y="13.500" width="17" height="6" rx="1.800"/><path d="M7 7.500h.01M7 16.500h.01"/>',
     'oynat' => '<circle cx="12" cy="12" r="8.500"/><path d="M10.300 9l4.700 3-4.700 3z"/>',
+    'resim' => '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><path d="M4 16.500l5-5 4 4 2.500-2.500 5 4.500"/><circle cx="15.500" cy="9" r="1.200"/>',
     'kilit' => '<rect x="4.500" y="10.500" width="15" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2"/>',
     'geri' => '<path d="M14.500 5L8 12l6.500 7"/>',
 ];
@@ -98,6 +99,7 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
   <nav aria-label="Ana menü"><?php
     $menu('index.php', 'Genel bakış', ikon('ev'), 'kanallar');
     $menu('index.php?s=analiz', 'Analiz', ikon('grafik'), 'analiz');
+    $menu('index.php?s=kapaklar', 'Kapaklar', ikon('resim'), 'kapaklar');
     $menu('index.php?s=pano', 'Film panosu', ikon('pano'), 'pano');
     $menu('index.php?s=takvim', 'Takvim', ikon('takvim'), 'takvim');
     $menu('index.php?s=yorumlar', 'Yorumlar', ikon('yorum'), 'yorumlar', bekleyen_yorum($k['id']));
@@ -127,7 +129,7 @@ function ust(string $baslik, string $aktif = '', bool $tazele = false, array $yo
   <div class="gr-menu"><h3>Menü nerede dursun?</h3><div class="gr-sec" role="group" aria-label="Menü yeri"><button type="button" data-gorunum="menu" data-deger="" aria-pressed="true"><i class="g-yazili"></i>Solda, yazılı</button><button type="button" data-gorunum="menu" data-deger="dar" aria-pressed="false"><i class="g-dar"></i>Solda, dar</button><button type="button" data-gorunum="menu" data-deger="ust" aria-pressed="false"><i class="g-ust"></i>Üstte</button></div></div>
   <div><h3>Sıklık</h3><div class="secim" role="group" aria-label="Sıklık"><button type="button" data-gorunum="sik" data-deger="" aria-pressed="true">Rahat</button><button type="button" data-gorunum="sik" data-deger="sik" aria-pressed="false">Sıkı</button></div></div>
   <div class="dugmeler sag"><button type="button" class="ana" data-kapat>Tamam</button></div></div></dialog>
-<dialog id="d-daha"><h2>Menü</h2><div class="secenek daha-liste"><?php foreach (array_filter([['pano', 'Film panosu', 'pano'], ['kanal-ekle', 'Kanal ekle', 'arti'], ['seriler', 'Seriler', 'seri'], ['kazanc', 'Kazanç', 'para'], ['rakipler', 'Rakipler', 'goz'], ['ekip', 'Ekip işlerim', 'kisiler'], ['claude', 'Claude', 'yildiz'], ['bildirimler', 'Bildirimler', 'zil'], $k['yonetici'] ? ['kanallar', 'Tüm kanallar', 'liste'] : null, $k['yonetici'] ? ['kullanicilar', 'Yönetim', 'kisiler'] : null, ['hesap', 'Hesabım', 'kisi']]) as [$a, $b, $i]) echo '<a href="index.php?s=' . $a . '">' . ikon($i) . '<b>' . $b . '</b></a>' ?></div><form method="post" class="dugmeler"><?= csrf() ?><button name="islem" value="cikis"><?= ikon('cikis') ?>Çıkış yap</button><button type="button" data-kapat>Kapat</button></form></dialog>
+<dialog id="d-daha"><h2>Menü</h2><div class="secenek daha-liste"><?php foreach (array_filter([['kapaklar', 'Kapaklar', 'resim'], ['pano', 'Film panosu', 'pano'], ['kanal-ekle', 'Kanal ekle', 'arti'], ['seriler', 'Seriler', 'seri'], ['kazanc', 'Kazanç', 'para'], ['rakipler', 'Rakipler', 'goz'], ['ekip', 'Ekip işlerim', 'kisiler'], ['claude', 'Claude', 'yildiz'], ['bildirimler', 'Bildirimler', 'zil'], $k['yonetici'] ? ['kanallar', 'Tüm kanallar', 'liste'] : null, $k['yonetici'] ? ['kullanicilar', 'Yönetim', 'kisiler'] : null, ['hesap', 'Hesabım', 'kisi']]) as [$a, $b, $i]) echo '<a href="index.php?s=' . $a . '">' . ikon($i) . '<b>' . $b . '</b></a>' ?></div><form method="post" class="dugmeler"><?= csrf() ?><button name="islem" value="cikis"><?= ikon('cikis') ?>Çıkış yap</button><button type="button" data-kapat>Kapat</button></form></dialog>
 <dialog id="palet" aria-label="Ara"><label class="ara"><?= ikon('ara') ?><input type="search" placeholder="Film, kanal ya da sayfa ara" aria-label="Ara" autocomplete="off"></label><div id="palet-liste"></div></dialog>
 <dialog id="ekle">
   <h2><?= $kanallar ? 'Hangi kanala eklensin?' : 'Önce bir kanal ekle' ?></h2>
@@ -698,7 +700,7 @@ function s_video(): void
 </div>
 <div id="kayit-cubuk" hidden><span>Kaydedilmemiş değişiklik var</span><button class="ana">Kaydet</button></div>
 </form>
-<?php if ($v['id'] && !$yard): tutma_paneli($v); ceviri_paneli($v); yt_gonder_dialog($v); ?>
+<?php if ($v['id'] && !$yard): film_veri_paneli($v); tutma_paneli($v); ceviri_paneli($v); yt_gonder_dialog($v); ?>
 <script src="assets/grafikler.js?v=<?= filemtime(KOK . '/assets/grafikler.js') ?>" defer></script>
 <footer class="son"><p class="soluk">Silersen dosya da gider, YouTube'daki video kalır.</p>
 <form method="post" class="tehlike" data-onay="“<?= h($v['baslik']) ?>” ve dosyası bu panelden kalıcı olarak silinecek. YouTube'daki video etkilenmez." data-onay-dugme="Filmi sil">
@@ -804,6 +806,7 @@ function s_ara(): never
     $l = [];
     foreach (sorgu('SELECT * FROM kanallar WHERE kullanici_id=? ORDER BY ad', [ben()['id']]) as $c) $l[] = ['g' => 'Kanallar', 'ad' => $c['ad'], 'alt' => $c['abone'] === null ? '' : sayi($c['abone']) . ' abone', 'u' => 'index.php?s=kanal&id=' . $c['id'], 'k' => $c['yt_resim']];
     foreach (sorgu('SELECT v.*, k.ad kanal_ad FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.kullanici_id=? ORDER BY v.id DESC LIMIT 1000', [ben()['id']]) as $v) $l[] = ['g' => 'Filmler', 'ad' => $v['baslik'], 'alt' => $v['kanal_ad'], 'u' => 'index.php?s=video&id=' . $v['id'], 'k' => kapak_url($v)];
+    $l[] = ['g' => 'Sayfalar', 'ad' => 'Kapaklar', 'alt' => '', 'u' => 'index.php?s=kapaklar', 'k' => ''];
     $l[] = ['g' => 'Sayfalar', 'ad' => 'Film panosu', 'alt' => '', 'u' => 'index.php?s=pano', 'k' => ''];
     $l[] = ['g' => 'Sayfalar', 'ad' => 'Claude bağlantısı', 'alt' => '', 'u' => 'index.php?s=claude', 'k' => ''];
     $l[] = ['g' => 'Sayfalar', 'ad' => 'Kanal ekle', 'alt' => '', 'u' => 'index.php?s=kanal-ekle', 'k' => ''];

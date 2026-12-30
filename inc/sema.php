@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 18;
+const SEMA = 19;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -155,6 +155,21 @@ function semayi_guncelle(): void
         if ((int)sistem('sema', '1') < 18) {
             sutun_ekle('videolar', 'esik', 'BIGINT NULL');
             sistem_yaz('sema', '18');
+        }
+        if ((int)sistem('sema', '1') < 19) {
+            $e = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+            db()->exec("CREATE TABLE IF NOT EXISTS video_saat (video_id INT NOT NULL, an DATETIME NOT NULL, izlenme BIGINT NOT NULL, PRIMARY KEY (video_id, an), KEY (an), FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE) $e");
+            db()->exec("CREATE TABLE IF NOT EXISTS video_kapak (video_id INT NOT NULL, gun DATE NOT NULL, gosterim INT NOT NULL, oran DOUBLE NOT NULL, PRIMARY KEY (video_id, gun), FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE) $e");
+            db()->exec("CREATE TABLE IF NOT EXISTS film_veri (video_id INT PRIMARY KEY, veri MEDIUMTEXT NOT NULL, zaman DATETIME NOT NULL, FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE) $e");
+            db()->exec("CREATE TABLE IF NOT EXISTS kanal_istek (kanal_id INT NOT NULL, kullanici_id INT NOT NULL, durum VARCHAR(10) NOT NULL DEFAULT 'bekliyor', zaman DATETIME NOT NULL, PRIMARY KEY (kanal_id, kullanici_id), FOREIGN KEY (kanal_id) REFERENCES kanallar(id) ON DELETE CASCADE, FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE) $e");
+            sutun_ekle('kanallar', 'kapak_is', "VARCHAR(80) NOT NULL DEFAULT ''");
+            sutun_ekle('kanallar', 'kapak_son', "VARCHAR(40) NOT NULL DEFAULT ''");
+            sutun_ekle('kanallar', 'kapak_zaman', 'DATETIME NULL');
+            sutun_ekle('kanallar', 'kapak_hata', "VARCHAR(190) NOT NULL DEFAULT ''");
+            sutun_ekle('videolar', 'abone_gelen', 'INT NULL');
+            sutun_ekle('videolar', 'paylasim', 'INT NULL');
+            db()->exec('UPDATE kanallar SET analiz_zaman=NULL'); // Yeni raporlar ilk turda gelsin
+            sistem_yaz('sema', '19');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");

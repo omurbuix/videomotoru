@@ -1,7 +1,7 @@
 <?php
 // Claude'a verilen süreli yükleme adresi. Yalnızca biletteki filme dosya koyar.
 declare(strict_types=1);
-foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'rakip', 'ekip', 'seri', 'gelir', 'yorum', 'analiz', 'islemler', 'api'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'rakip', 'ekip', 'seri', 'gelir', 'yorum', 'analiz', 'veri', 'islemler', 'api'] as $d) require __DIR__ . "/inc/$d.php";
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex, nofollow');
 try {

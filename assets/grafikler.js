@@ -129,3 +129,36 @@
     new ResizeObserver(ciz).observe(kok.parentElement);
   }
 }
+
+/* Son 48 saat: üzerine gelinen saat başlıkta okunur */
+document.querySelectorAll('.s48').forEach(k => {
+  const b = $('[data-s48]', k), a = $('[data-s48-alt]', k), g = $('.s48-g', k);
+  if (!g) return;
+  const ilk = [b.textContent, a.textContent];
+  const bul = e => { const r = g.getBoundingClientRect(), l = g.children, i = l[Math.max(0, Math.min(l.length - 1, Math.floor((e.clientX - r.left) / r.width * l.length)))]; $('.sec', g)?.classList.remove('sec'); i.classList.add('sec'); b.textContent = (+i.dataset.n).toLocaleString('tr-TR'); a.textContent = i.dataset.t; };
+  g.addEventListener('pointermove', bul); g.addEventListener('pointerdown', bul);
+  g.addEventListener('pointerleave', () => { $('.sec', g)?.classList.remove('sec'); [b.textContent, a.textContent] = ilk; });
+});
+/* Film sayfası: kaynak, ülke, abonelik, öneren videolar */
+{
+  const p = $('#film-veri');
+  if (p) {
+    const f = new FormData(); f.append('id', p.dataset.film);
+    const el = (t, c, m) => { const e = document.createElement(t); if (c) e.className = c; if (m !== undefined) e.textContent = m; return e; };
+    gonder('film_veri', f).then(j => {
+      const k = $('.fv', p), o = [];
+      for (const [ad, l] of [['Nereden geliyor?', j.veri.kaynak], ['Hangi ülke?', j.veri.ulke], ['Abone mi?', j.veri.abone]]) {
+        if (!l?.length) continue;
+        const t = l.reduce((a, x) => a + x[1], 0) || 1, d = el('div'), u = el('ul', 'fv-l');
+        for (const [a, n] of l.slice(0, 6)) { const s = el('li'), y = n / t * 100, i = el('i'); i.style.setProperty('--b', y + '%'); s.append(el('span', '', a), el('b', '', '%' + y.toLocaleString('tr-TR', { maximumFractionDigits: y < 10 ? 1 : 0 })), i); u.append(s); }
+        d.append(el('h3', '', ad), u); o.push(d);
+      }
+      if (j.veri.oneren?.length) {
+        const d = el('div'), u = el('ul', 'onr');
+        for (const [ad, n, yt] of j.veri.oneren) { const s = el('li'), a = el('a'), r = el('span', 'kare'), g = el('img'), y = el('span'); a.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(yt); a.target = '_blank'; a.rel = 'noopener'; g.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(yt) + '/mqdefault.jpg'; g.alt = ''; g.loading = 'lazy'; r.append(g); y.append(el('b', '', ad)); a.append(r, y, el('em', '', n.toLocaleString('tr-TR'))); s.append(a); u.append(s); }
+        d.append(el('h3', '', 'Bu filmi öneren videolar'), u); o.push(d);
+      }
+      k.replaceChildren(...(o.length ? o : [el('p', 'soluk ic', 'YouTube bu film için henüz yeterli veri vermedi.')]));
+    }).catch(h => { $('.fv', p).replaceChildren(el('p', 'soluk ic', h.message)); });
+  }
+}

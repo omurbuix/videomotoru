@@ -129,6 +129,7 @@ function oneriler(array $kanallar, array $videolar): array
     arsort($yeni);
     if ($yeni && reset($yeni) >= 1.8) { $v = $id[array_key_first($yeni)]; $o[] = [70, 'roket', '“' . mb_strimwidth($v['baslik'], 0, 44, '…') . '” çok tuttu', 'Benzer filmlerinden ' . number_format(reset($yeni), 1, ',', '.') . ' kat çok izlenmiş. Devamını ya da benzerini çek.', $u($v), 'Filme git']; }
     if ($orta) foreach ($videolar as $v) if (($puan[$v['id']] ?? 0) >= 1.3 && $v['ort_yuzde'] !== null && $v['ort_yuzde'] < $orta * .65) { $o[] = [55, 'oynat', '“' . mb_strimwidth($v['baslik'], 0, 44, '…') . '” erken bırakılıyor', 'Çok tıklanıyor ama ortalama %' . sayi($v['ort_yuzde']) . ' izleniyor. İzlenme eğrisinde hangi sahnede ayrıldıklarına bak.', $u($v), 'Eğriye bak']; break; }
+    foreach ([kapak_ozet($videolar)] as $kz) { $kz = array_filter($kz, fn($x) => $x['k'] !== null && $x['k'] <= .75); uasort($kz, fn($a, $b) => $b['g'] * ($b['ort'] - $b['o']) <=> $a['g'] * ($a['ort'] - $a['o'])); if ($kz) { $x = reset($kz); $v = $id[array_key_first($kz)]; $o[] = [82, 'resim', '“' . mb_strimwidth($v['baslik'], 0, 44, '…') . '” kapağını değiştir', sayi($x['g']) . ' kez gösterilmiş ama ' . yuzde($x['o']) . ' tıklanmış, kanal ortalaman ' . yuzde($x['ort']) . '.', 'index.php?s=kapaklar&sira=kotu', 'Kapaklara bak']; } }
     $sr = sorgu('SELECT s.id, s.ad, COUNT(*) n, AVG(v.izlenme) o, MAX(v.yayin_tarihi) son FROM seriler s JOIN kanallar k ON k.id=s.kanal_id JOIN videolar v ON v.seri_id=s.id AND v.izlenme>0 WHERE k.kullanici_id=? GROUP BY s.id, s.ad HAVING n>=3 ORDER BY o DESC', [ben()['id']])->fetchAll();
     if (count($sr) > 1 && $sr[0]['son'] < date('Y-m-d', strtotime('-14 days'))) $o[] = [65, 'seri', "“{$sr[0]['ad']}” serisine yeni bölüm", 'Bölüm başına ' . kisa((int)$sr[0]['o']) . ' izlenmeyle en güçlü serin ve son bölüm ' . date('d.m', strtotime($sr[0]['son'])) . ' tarihinde.', 'index.php?s=seri&id=' . $sr[0]['id'], 'Seriye git'];
     $bos = array_filter($videolar, fn($v) => $v['durum'] === 'yayinda' && mb_strlen($v['aciklama']) < 40);
@@ -151,11 +152,12 @@ function yatay(array $t, int $en = 8, ?callable $ad = null): void
 }
 function s_analiz(): void
 {
-    $hepsi = sorgu('SELECT * FROM kanallar WHERE kullanici_id=? ORDER BY izlenme DESC, ad', [ben()['id']])->fetchAll();
+    $hepsi = gorulen_kanallar();
     $sec = (int)($_GET['kanal'] ?? 0);
-    $kanallar = $sec ? array_values(array_filter($hepsi, fn($k) => $k['id'] === $sec)) : $hepsi;
+    $kanallar = $sec ? array_values(array_filter($hepsi, fn($k) => $k['id'] === $sec)) : array_values(array_filter($hepsi, fn($k) => !$k['paylasilan']));
+    $bizim = !array_filter($kanallar, fn($k) => $k['paylasilan']);
     $idler = array_column($kanallar, 'id') ?: [0];
-    $videolar = sorgu('SELECT v.*, k.ad kanal_ad FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.id IN (' . implode(',', array_fill(0, count($idler), '?')) . ') AND k.kullanici_id=? ORDER BY v.id DESC', [...$idler, ben()['id']])->fetchAll();
+    $videolar = sorgu('SELECT v.*, k.ad kanal_ad FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.id IN (' . implode(',', array_fill(0, count($idler), '?')) . ') ORDER BY v.id DESC', $idler)->fetchAll();
     ust('Analiz', 'analiz', true); ?>
 <div class="baslik"><h1>Analiz</h1><div class="dugmeler"><?php if (count($hepsi) > 1): ?><select id="a-kanal" aria-label="Kanal"><option value="index.php?s=analiz">Bütün kanallar</option><?php foreach ($hepsi as $k): ?><option value="index.php?s=analiz&kanal=<?= $k['id'] ?>" <?= $k['id'] === $sec ? 'selected' : '' ?>><?= h($k['ad']) ?></option><?php endforeach ?></select><?php endif;
     if ($hepsi) tazele_dugme() ?></div></div>
@@ -169,7 +171,7 @@ function s_analiz(): void
 <dl class="kutular"><?php kutu('goz', 'Son 7 gün izlenme', sayi($bu), $kars($bu, $gecen)); kutu('video', 'Film başına izlenme', $yy ? sayi((int)ortanca(array_column($yy, 'izlenme'))) : '–', '<p class="artis">ortanca film</p>');
     $be = array_sum(array_column($yy, 'begeni')); $iz = array_sum(array_column($yy, 'izlenme')); kutu('begeni', 'Beğeni oranı', $iz ? '%' . number_format($be / $iz * 100, 1, ',', '.') : '–', '<p class="artis">izleyenlerin beğenmesi</p>');
     $os = array_filter(array_column($yy, 'ort_yuzde'), fn($x) => $x !== null); kutu('oynat', 'Ortalama izlenen kısım', $os ? '%' . sayi(array_sum($os) / count($os)) : '–') ?></dl>
-<?php $o = oneriler($kanallar, $videolar); if ($o): ?><h2 class="ara-baslik">Şimdi ne yapmalı?</h2><?php oneri_kartlari(array_slice($o, 0, 6)); endif;
+<?php son48_karti($videolar); $o = $bizim ? oneriler($kanallar, $videolar) : []; if ($o): ?><h2 class="ara-baslik">Şimdi ne yapmalı?</h2><?php oneri_kartlari(array_slice($o, 0, 6)); endif;
     grafik($kanallar);
     akis_karti($kanallar, $videolar);
     nabiz_karti($kanallar, $videolar);
@@ -189,6 +191,7 @@ function s_analiz(): void
     if ($t = analiz_topla($kanallar, 'cihaz', 'deviceType', 'views')): ?><section class="panel"><div class="panel-ust"><div><h2>Ne üzerinden izliyorlar?</h2><p class="soluk">Son 28 gün</p></div></div><?php yatay($t, 5, fn($x) => CIHAZ[$x] ?? 'Diğer') ?></section><?php endif;
     if (count($kanallar) === 1 && ($r = deger("SELECT veri FROM kanal_analiz WHERE kanal_id=? AND tur='yas'", [$kanallar[0]['id']])) && ($r = json_decode($r, true))) { $y = []; foreach ($r as $x) $y[$x['ageGroup']] = ($y[$x['ageGroup']] ?? 0) + $x['viewerPercentage']; ksort($y); $kd = array_sum(array_column(array_filter($r, fn($x) => $x['gender'] === 'female'), 'viewerPercentage')); ?>
 <section class="panel"><div class="panel-ust"><div><h2>İzleyicinin yaşı</h2><p class="soluk">%<?= sayi($kd) ?> kadın, son 90 gün. Yalnızca hesabıyla giriş yapanlar</p></div></div><?php cubuklar(array_map(fn($a, $x) => [str_replace(['age', '65-'], ['', '65 ve üstü'], $a), $x, '', null], array_keys($y), $y), '', fn($x) => '%' . sayi($x)) ?></section><?php }
+    veri_kartlari($kanallar, $videolar, $bizim);
     // Uzunluk ve izlenme
     $puan = film_puanlari($videolar);
     $dil = ['5 dakikadan kısa' => [0, 300], '5–10 dakika' => [300, 600], '10–15 dakika' => [600, 900], '15–20 dakika' => [900, 1200], '20 dakikadan uzun' => [1200, 1e9]];
