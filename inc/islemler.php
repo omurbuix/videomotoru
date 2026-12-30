@@ -32,7 +32,9 @@ function hesap_ac(string $ad, string $eposta, string $hash, int $kota): int
 {
     if (satir('SELECT id FROM kullanicilar WHERE eposta=?', [$eposta])) throw new Hata('Bu e-posta ile zaten bir hesap var.');
     sorgu('INSERT INTO kullanicilar (ad,eposta,sifre,kota_gb) VALUES (?,?,?,?)', [$ad, $eposta, $hash, $kota]);
-    return (int)db()->lastInsertId();
+    $id = (int)db()->lastInsertId();
+    yeni_uyeye_paylas($id);
+    return $id;
 }
 function deneme_siniri(string $tur, int $sinir): void
 {
@@ -144,6 +146,7 @@ function i_kanal_kaydet(): void
             sorgu('DELETE FROM yt_atla WHERE kanal_id=?', [$id]);
         }
     } else {
+        if ($b = satir('SELECT u.ad FROM kanallar k JOIN kullanicilar u ON u.id=k.kullanici_id WHERE k.link=? AND k.kullanici_id<>? LIMIT 1', [$v[1], ben()['id']])) throw new Hata('Bu kanalı ' . $b['ad'] . ' zaten eklemiş. Bir kanal bir kez eklenir.');
         sorgu('INSERT INTO kanallar (ad,link,notlar,kullanici_id) VALUES (?,?,?,?)', [...$v, ben()['id']]);
         $id = (int)db()->lastInsertId();
     }

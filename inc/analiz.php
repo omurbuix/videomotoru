@@ -159,7 +159,7 @@ function s_analiz(): void
     $idler = array_column($kanallar, 'id') ?: [0];
     $videolar = sorgu('SELECT v.*, k.ad kanal_ad FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.id IN (' . implode(',', array_fill(0, count($idler), '?')) . ') ORDER BY v.id DESC', $idler)->fetchAll();
     ust('Analiz', 'analiz', true); ?>
-<div class="baslik"><h1>Analiz</h1><div class="dugmeler"><?php if (count($hepsi) > 1): ?><select id="a-kanal" aria-label="Kanal"><option value="index.php?s=analiz">Bütün kanallar</option><?php foreach ($hepsi as $k): ?><option value="index.php?s=analiz&kanal=<?= $k['id'] ?>" <?= $k['id'] === $sec ? 'selected' : '' ?>><?= h($k['ad']) ?></option><?php endforeach ?></select><?php endif;
+<div class="baslik"><h1>Analiz</h1><div class="dugmeler"><?php if (count($hepsi) > 1): ?><select id="a-kanal" aria-label="Kanal"><option value="index.php?s=analiz">Bütün kanallar</option><?php foreach ($hepsi as $k): ?><option value="index.php?s=analiz&kanal=<?= $k['id'] ?>" <?= $k['id'] === $sec ? 'selected' : '' ?>><?= h($k['ad'] . ($k['paylasilan'] ? ' (' . $k['sahip'] . ')' : '')) ?></option><?php endforeach ?></select><?php endif;
     if ($hepsi) tazele_dugme() ?></div></div>
 <?php if (!$hepsi): ?><div class="panel bos"><?= ikon('grafik') ?><h2>Önce kanalını ekle</h2><p class="soluk">Grafikler kanalındaki filmlerden çizilir.</p></div><?php alt(); return; endif;
     $g = gunluk($kanallar);

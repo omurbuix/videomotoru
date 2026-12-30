@@ -117,6 +117,8 @@ function s_yt_donus(): never
         // Aynı kanal ikinci kez eklenmez, varsa bağlantısı yenilenir.
         $var = surpriz_ham(fn() => satir('SELECT * FROM kanallar WHERE kullanici_id=? AND yt_id=?', [ben()['id'], $y['id']]));
         if ($var && in_array((int)$var['id'], surpriz_kilitli(), true)) { yt_izni_birak($yenile); $olmadi('Bu kanal zaten panelinde ve kilitli. Bağlantısını yenilemek için önce kilidini aç.'); }
+        // Kanalın Gmail'iyle gelen gerçek sahibidir; yalnızca başka üyede bağlı duruyorsa ikinci kez eklenmez.
+        if (!$var && ($sa = kanal_sahibi($y['id'])) && $sa['yt_yetki'] !== '') { yt_izni_birak($yenile); $olmadi('Bu kanalı ' . $sa['sahip'] . ' zaten eklemiş ve bağlamış. Bir kanal bir kez eklenir, linkini yapıştırıp izleme izni isteyebilirsin.'); }
         if (!$var) {
             sorgu("INSERT INTO kanallar (kullanici_id,ad,link,notlar,yt_id,yt_resim,abone,izlenme) VALUES (?,?,?,'',?,?,?,?)", [ben()['id'], $y['ad'], $y['link'], $y['id'], $y['resim'], $y['abone'], $y['izlenme']]);
             $var = satir('SELECT * FROM kanallar WHERE id=?', [(int)db()->lastInsertId()]);

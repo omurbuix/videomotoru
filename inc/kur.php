@@ -55,7 +55,7 @@ function i_kur_bak(): never
         }
     } catch (Hata) {
     }
-    json(['tamam' => true, 'id' => $k['id'], 'ad' => $k['ad'], 'resim' => $k['resim'], 'adres' => substr($k['link'], 12), 'son' => array_slice($son, 0, 4), 'var' => $var ? 'index.php?s=kanal&id=' . $var['id'] : '', 'paylas' => bagli_sahip($k['id']) !== null,
+    json(['tamam' => true, 'id' => $k['id'], 'ad' => $k['ad'], 'resim' => $k['resim'], 'adres' => substr($k['link'], 12), 'son' => array_slice($son, 0, 4), 'var' => $var ? 'index.php?s=kanal&id=' . $var['id'] : '', 'sahip' => ($b = $var ? null : kanal_sahibi($k['id'])) ? $b['sahip'] : '', 'gor' => $b && ekip_izler((int)$b['id']) ? 'index.php?s=kanal&id=' . $b['id'] : '',
         'sayi' => [['Abone', $k['abone'] === null ? 'Gizli' : sayi($k['abone'])], ['Video', sayi($k['video'])], ['Toplam izlenme', sayi($k['izlenme'])]]]);
 }
 function i_kur_ekle(): never
@@ -64,6 +64,7 @@ function i_kur_ekle(): never
     if (!preg_match('/^UC[\w-]{22}$/', $yt)) throw new Hata('Önce kanalını bul.');
     $var = satir('SELECT id FROM kanallar WHERE kullanici_id=? AND yt_id=?', [ben()['id'], $yt]);
     if (!$var) {
+        if ($b = kanal_sahibi($yt)) throw new Hata('Bu kanalı ' . $b['sahip'] . ' zaten eklemiş. Bir kanal bir kez eklenir, izleme izni isteyebilirsin.');
         $k = yt_kanal_bul('https://www.youtube.com/channel/' . $yt);
         sorgu("INSERT INTO kanallar (kullanici_id,ad,link,notlar,yt_id,yt_resim,abone) VALUES (?,?,?,'',?,?,?)", [ben()['id'], $k['ad'], $k['link'], $k['id'], $k['resim'], $k['abone']]);
         $var = ['id' => (int)db()->lastInsertId()];

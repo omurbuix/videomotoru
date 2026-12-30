@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 const EKIP_YETKI = ['izle' => ['İstatistikleri görür', 'Kanalın filmlerini ve sayılarını görür, hiçbir şeyi değiştiremez'], 'yukle' => ['Film yükler', 'Film ekler, dosya ve kapak yükler, bilgileri yazar'], 'yorum' => ['Yorumlara bakar', 'Yorumları görür ve cevaplar'], 'hepsi' => ['İkisi de', 'Film yükler ve yorumları cevaplar']];
 
-/** Kanal bu kişiyle yalnızca görmesi için paylaşılmış mı? */
-function ekip_izler(int $kanal): bool { return (bool)deger("SELECT COUNT(*) FROM ekip WHERE kanal_id=? AND kullanici_id=? AND yetki='izle'", [$kanal, ben()['id']]); }
 function ekip_yetkili(int $kanal, string $is): bool { return (bool)deger("SELECT COUNT(*) FROM ekip WHERE kanal_id=? AND kullanici_id=? AND yetki IN (?, 'hepsi')", [$kanal, ben()['id'], $is]); }
 /** Yazma izni: filmin sahibi ya da yükleme yetkili yardımcı. Yayına gitmiş filme yardımcı dokunamaz. */
 function videom_ekip(int $id): array
@@ -42,17 +40,12 @@ function i_ekip_ekle(): never
 }
 /* ---------- Kanalı başkasına gösterme isteği ---------- */
 
-/** Aynı YouTube kanalını hesabına bağlamış başka üye. Gizli kanalın varlığı da söylenmez. */
-function bagli_sahip(string $yt): ?array
-{
-    return surpriz_ham(fn() => satir("SELECT k.id, k.ad, k.kullanici_id FROM kanallar k JOIN kullanicilar u ON u.id=k.kullanici_id AND u.aktif=1 WHERE k.yt_id=? AND k.kullanici_id<>? AND k.yt_yetki<>'' AND k.gizli=0 ORDER BY k.id LIMIT 1", [$yt, ben()['id']]));
-}
 function i_kanal_istek(): never
 {
     $yt = metin('yt', 40);
     if (!preg_match('/^UC[\w-]{22}$/', $yt)) throw new Hata('Önce kanalını bul.');
-    $k = bagli_sahip($yt) ?? throw new Hata('Bu kanal panelde başka bir hesaba bağlı değil.');
-    if (deger('SELECT COUNT(*) FROM ekip WHERE kanal_id=? AND kullanici_id=?', [$k['id'], ben()['id']])) throw new Hata('Bu kanal zaten seninle paylaşılmış. Menüde görebilirsin.');
+    $k = kanal_sahibi($yt) ?? throw new Hata('Bu kanal panelde başka bir hesaba bağlı değil.');
+    if (ekip_izler((int)$k['id']) || deger('SELECT COUNT(*) FROM ekip WHERE kanal_id=? AND kullanici_id=?', [$k['id'], ben()['id']])) throw new Hata('Bu kanal zaten seninle paylaşılmış. Menüde görebilirsin.');
     $e = satir('SELECT * FROM kanal_istek WHERE kanal_id=? AND kullanici_id=?', [$k['id'], ben()['id']]);
     if ($e && $e['durum'] === 'bekliyor') throw new Hata('İsteğin zaten gönderildi, kanal sahibinin onayı bekleniyor.');
     if ($e && strtotime($e['zaman']) > time() - 86400 * 30) throw new Hata('Kanal sahibi isteğini kabul etmemişti. Kendisiyle görüşmen iyi olur.');

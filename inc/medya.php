@@ -8,7 +8,7 @@ function medya_gonder(): never
     session_write_close();
     $kapak = ($_GET['t'] ?? '') === 'kapak';
     // İstatistik için paylaşılan kanalda ham film dosyası verilmez.
-    if (!$kapak && $v['kullanici_id'] !== ben()['id'] && !ben()['yonetici'] && ekip_izler($v['kanal_id'])) { http_response_code(403); exit('Bu dosyayı yalnızca kanal sahibi açabilir.'); }
+    if (!$kapak && $v['kullanici_id'] !== ben()['id'] && !ben()['yonetici'] && yalniz_izler($v['kanal_id'])) { http_response_code(403); exit('Bu dosyayı yalnızca kanal sahibi açabilir.'); }
     $ad = $kapak ? $v['kapak'] : $v['dosya'];
     $yol = depo(($kapak ? 'kapak/' : 'video/') . $ad);
     if (!$ad || !is_file($yol)) { http_response_code(404); exit('Dosya bulunamadı.'); }

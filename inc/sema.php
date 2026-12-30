@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 19;
+const SEMA = 20;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -170,6 +170,13 @@ function semayi_guncelle(): void
             sutun_ekle('videolar', 'paylasim', 'INT NULL');
             db()->exec('UPDATE kanallar SET analiz_zaman=NULL'); // Yeni raporlar ilk turda gelsin
             sistem_yaz('sema', '19');
+        }
+        if ((int)sistem('sema', '1') < 20) {
+            db()->exec("CREATE TABLE IF NOT EXISTS hesap_paylas (sahip_id INT NOT NULL, kullanici_id INT NOT NULL, olusma DATETIME NOT NULL, PRIMARY KEY (sahip_id, kullanici_id), KEY (kullanici_id), FOREIGN KEY (sahip_id) REFERENCES kullanicilar(id) ON DELETE CASCADE, FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            sutun_ekle('kullanicilar', 'paylas_tamam', 'TINYINT NOT NULL DEFAULT 0');
+            sutun_ekle('kullanicilar', 'paylas_yeni', 'TINYINT NOT NULL DEFAULT 0');
+            db()->exec('UPDATE kanallar SET analiz_zaman=NULL WHERE pk_acik=1');
+            sistem_yaz('sema', '20');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");

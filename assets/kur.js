@@ -26,10 +26,13 @@
       $('#kur-evet').hidden = !!j.var;
       $('#kur-ac').hidden = !j.var;
       $('#kur-ac').href = j.var || '#';
-      $('#kur-iste').hidden = !j.paylas; $('#kur-iste').disabled = false;
-      if (j.paylas) $('#kur-not').textContent = 'Bu kanal panelde başka bir üyeye bağlı. İzin istersen onaylayınca bütün istatistiklerini görürsün.' + (j.var ? '' : ' Kanal seninse kendin de ekleyebilirsin.');
+      $('#kur-iste').hidden = !j.sahip || !!j.gor; $('#kur-iste').disabled = false;
+      if (j.sahip) {
+        $('#kur-evet').hidden = true; $('#kur-ac').hidden = !j.gor; $('#kur-ac').href = j.gor || '#';
+        $('#kur-not').textContent = 'Bu kanalı ' + j.sahip + ' zaten eklemiş. Bir kanal bir kez eklenir. ' + (j.gor ? 'Seninle paylaşıldığı için istatistiklerini görebilirsin.' : 'İstersen ondan izleme izni iste.');
+      }
       goster(true);
-      (j.var ? $('#kur-ac') : $('#kur-evet')).focus();
+      (j.var || j.gor ? $('#kur-ac') : j.sahip ? $('#kur-iste') : $('#kur-evet')).focus();
     } catch (h) { hata.textContent = h.message; }
     d.disabled = false;
     d.textContent = 'Kanalı bul';

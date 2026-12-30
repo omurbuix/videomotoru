@@ -276,6 +276,7 @@ function veri_detay(array $k): void
     foreach ($al(['startDate' => $yil, 'metrics' => 'views,subscribersGained,shares', 'dimensions' => 'video', 'sort' => '-views', 'maxResults' => 200]) ?? [] as $x)
         foreach ($film[$x['video']] ?? [] as $i) sorgu('UPDATE videolar SET abone_gelen=?, paylasim=? WHERE id=?', [(int)($x['subscribersGained'] ?? 0), (int)($x['shares'] ?? 0), $i]);
     if ($k['pk_acik'] && ($r = $al(['metrics' => 'views,estimatedRevenue,monetizedPlaybacks,playbackBasedCpm,adImpressions,cpm', 'currency' => 'USD']))) analiz_yaz($k['id'], 'reklam', $r);
+    if ($k['pk_acik'] && ($r = $al(['metrics' => 'views,estimatedRevenue', 'dimensions' => 'country', 'sort' => '-estimatedRevenue', 'maxResults' => 25, 'currency' => 'USD']))) analiz_yaz($k['id'], 'reklam_ulke', $r);
 }
 /** Analiz sayfasındaki yeni kartlar. $kazanc: paylaşılan kanalda para bilgisi gösterilmez. */
 function veri_kartlari(array $kanallar, array $videolar, bool $kazanc): void
@@ -295,11 +296,5 @@ function veri_kartlari(array $kanallar, array $videolar, bool $kazanc): void
     if ($kazanc) { $r = ['views' => 0, 'estimatedRevenue' => 0, 'monetizedPlaybacks' => 0, 'adImpressions' => 0]; $c = $pb = 0;
         foreach ($kanallar as $k) foreach (json_decode((string)deger("SELECT veri FROM kanal_analiz WHERE kanal_id=? AND tur='reklam'", [$k['id']]), true) ?: [] as $x) { foreach ($r as $a => $_) $r[$a] += (float)($x[$a] ?? 0); $c += ($x['cpm'] ?? 0) * ($x['adImpressions'] ?? 0); $pb += ($x['playbackBasedCpm'] ?? 0) * ($x['monetizedPlaybacks'] ?? 0); }
         $d = fn(float $x) => '$' . number_format($x, 2, ',', '.');
-        if ($r['views'] && $r['estimatedRevenue']) $kart('Reklam değeri', 'Son 28 gün', function () use ($r, $c, $pb, $d) { ?><dl class="rk"><div><dt>1.000 izlenmede eline geçen</dt><dd><?= $d($r['estimatedRevenue'] / $r['views'] * 1000) ?></dd></div><?php if ($pb): ?><div><dt>1.000 reklamlı izlenmede reklamverenin ödediği</dt><dd><?= $d($pb / $r['monetizedPlaybacks']) ?></dd></div><?php endif; if ($c): ?><div><dt>1.000 reklam gösteriminde ödenen</dt><dd><?= $d($c / $r['adImpressions']) ?></dd></div><?php endif ?></dl><?php }); }
-}
-/** Kendi kanalları ve kendisiyle paylaşılanlar. */
-function gorulen_kanallar(): array
-{
-    $kid = ben()['id'];
-    return array_map(fn($k) => ['paylasilan' => $k['kullanici_id'] !== $kid] + $k, sorgu("SELECT * FROM kanallar WHERE kullanici_id=? OR id IN (SELECT kanal_id FROM ekip WHERE kullanici_id=? AND yetki='izle') ORDER BY kullanici_id=? DESC, izlenme DESC, ad", [$kid, $kid, $kid])->fetchAll());
+        if ($r['views'] && $r['estimatedRevenue']) $kart('RPM ve CPM', 'Son 28 gün', function () use ($r, $c, $pb, $d) { ?><dl class="rk"><div><dt>RPM: 1.000 izlenmede eline geçen</dt><dd><?= $d($r['estimatedRevenue'] / $r['views'] * 1000) ?></dd></div><?php if ($pb): ?><div><dt>1.000 reklamlı izlenmede reklamverenin ödediği</dt><dd><?= $d($pb / $r['monetizedPlaybacks']) ?></dd></div><?php endif; if ($c): ?><div><dt>CPM: 1.000 reklam gösteriminde ödenen</dt><dd><?= $d($c / $r['adImpressions']) ?></dd></div><?php endif ?></dl><?php }); }
 }

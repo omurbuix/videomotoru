@@ -122,7 +122,7 @@ function s_kazanc(): void
         $enb = max($ay) ?: 1;
         $bg = $top(fn($r) => substr($r['gun'], 0, 7) === $gecen);
         $son = max(array_column($g, 'gun')); ?>
-<dl class="kutular"><?php kutu('para', 'Bu ay', para($top(fn($r) => substr($r['gun'], 0, 7) === $bu), $p), '<p class="artis">' . date('d.m', strtotime($son)) . ' tarihine kadar</p>'); kutu('takvim', 'Geçen ay', para($bg, $p)); kutu('para', 'Son 12 ay', para($yil, $p)); kutu('goz', '1.000 izlenmede', $izl ? para($yil / $izl * 1000, $p) : '–', '<p class="artis">son 12 ay ortalaması</p>') ?></dl>
+<dl class="kutular"><?php kutu('para', 'Bu ay', para($top(fn($r) => substr($r['gun'], 0, 7) === $bu), $p), '<p class="artis">' . date('d.m', strtotime($son)) . ' tarihine kadar</p>'); kutu('takvim', 'Geçen ay', para($bg, $p)); kutu('para', 'Son 12 ay', para($yil, $p)); kutu('goz', 'RPM', $izl ? para($yil / $izl * 1000, $p) : '–', '<p class="artis">1.000 izlenmede, 12 ay ortalaması</p>') ?></dl>
 <section class="panel"><div class="panel-ust"><div><h2>Aylara göre</h2><p class="soluk">Tahmini kazanç</p></div></div><ul class="aylar uzun"><?php foreach ($ay as $a => $x): ?><li><b><?= $x > 0 ? ($p === 'tl' ? '₺' : '$') . ($x < 1000 ? sayi($x) : kisa($x)) : '' ?></b><i style="height:<?= $x > 0 ? max(3, round($x / $enb * 100)) : 0 ?>%"></i><span><?= mb_substr(AYLAR[(int)substr($a, 5) - 1], 0, 3) ?></span></li><?php endforeach ?></ul></section>
 <div class="dortlu"><?php
         $f = sorgu("SELECT v.*, v.gelir_$p tutar FROM videolar v JOIN kanallar k ON k.id=v.kanal_id WHERE k.kullanici_id=? AND v.gelir_$p>0 ORDER BY v.gelir_$p DESC LIMIT 10", [ben()['id']])->fetchAll();
@@ -139,6 +139,8 @@ function s_kazanc(): void
 <div class="panel bos"><?= ikon('para') ?><h2>Henüz kazanç verisi yok</h2><p class="soluk"><?php if ($eski): ?>Kazancı görmek için yeni bir izin gerekiyor. <?= h(implode(', ', array_column($eski, 'ad'))) ?> kanalının bağlantısını Düzenle'den kaldırıp yeniden bağla.<?php elseif (count($bagsiz) === count($kanallar)): ?>YouTube kazancı yalnızca kanalın sahibine gösterir. Kanalını bağlayınca burada görünür.<?php else: ?>Para kazanma açılan kanalların kazancı birkaç gün içinde burada görünür.<?php endif ?></p>
 <?php if ($bagsiz && yt_gonderim_acik()): ?><form method="post"><?= csrf() ?><input type="hidden" name="id" value="<?= reset($bagsiz)['id'] ?>"><button class="ana" name="islem" value="yt_bagla"><?= h(reset($bagsiz)['ad']) ?> kanalını bağla</button></form><?php elseif ($bagsiz && ben()['yonetici']): ?><a class="dugme ana" href="index.php?s=yardim-gonder">Resimli anlatımla kur</a><?php endif ?></div>
 <?php endif;
+    if ($yil > 0) rpm_karti($kanallar, $p, $g);
+    tahmin_karti($kanallar);
     kazanc_karti($kanallar);
     alt();
 }
