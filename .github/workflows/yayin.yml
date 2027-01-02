@@ -39,3 +39,4 @@ jobs:
             KURULUM.md
             kurulum.php
             android/**
+            pc/**

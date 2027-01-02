@@ -12,3 +12,4 @@ android/app/build/
 android/local.properties
 inc/imza/
 /indir/
+/pc/*.exe

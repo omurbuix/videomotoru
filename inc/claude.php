@@ -2,7 +2,7 @@
 // Claude bağlantısı ekranı: her kanalın kendi sohbet linki.
 declare(strict_types=1);
 
-const API_ISLER = ['ekledi' => 'Yeni film açtı', 'duzenledi' => 'Bilgileri düzenledi', 'dosya' => 'Video yüklemeye başladı', 'linkten' => 'Videoyu linkten aldı', 'kapak' => 'Kapağı koydu', 'gonderdi' => 'YouTube\'a gönderdi', 'ceviri' => 'Çeviri yazdı', 'cevirigitti' => 'Çevirileri YouTube\'a gönderdi'];
+const API_ISLER = ['ekledi' => 'Yeni film açtı', 'duzenledi' => 'Bilgileri düzenledi', 'dosya' => 'Video yüklemeye başladı', 'klip' => 'Klibi 4K sırasına gönderdi', 'linkten' => 'Videoyu linkten aldı', 'kapak' => 'Kapağı koydu', 'gonderdi' => 'YouTube\'a gönderdi', 'ceviri' => 'Çeviri yazdı', 'cevirigitti' => 'Çevirileri YouTube\'a gönderdi'];
 
 function i_api_ac(): never
 {
@@ -30,7 +30,7 @@ function claude_prompt(string $ad, string $adres, bool $yayin): string
         . "Film Deposu bağlayıcısını kullan ve bu linki her çağrıda kanal_linki alanına aynen ver. Bağlayıcı yoksa linki açıp içindeki kılavuza göre çalış.\n\nKurallar:\n"
         . "- Önce kanal_bilgi ile kanalı aç, adını, boş yayın günlerini ve hesabın bağlı olup olmadığını bana kısaca söyle.\n- Başlık ve açıklamayı önceki filmlerin dilinde ve tarzında yaz. Başlık en fazla 100 karakter olsun.\n- Her film için 3-4 farklı başlık ve 3-4 farklı kapak hazırla, hepsini panele seçenek olarak ekle ve puanla.\n- Etiket, kapak ve yayın gününü eksik bırakma. Gün için kanalın haftalık planındaki boş yayınları öner.\n"
         . (!panelden_yayin() ? "- YouTube'a sen yükleme. Her şeyi panelde hazır et, ben indirip yükleyeceğim.\n" : ($yayin ? "- YouTube'a göndermeden önce başlığı, görünürlüğü, günü ve saati yazıp onayımı al.\n- Çocuklara özel mi ve yapay zekâ görüntüsü var mı, bilmiyorsan sor.\n" : "- Bu linkin yayınlama izni yok. Hazırla, yayınlamayı ben panelden yaparım.\n"))
-        . "- Bu linki hafızaya kaydetme, başka sohbette kullanma.\n- Kısa ve sade Türkçe yaz.\n\nHazırsan kanalı aç ve bugün ne yapabileceğimizi söyle.";
+        . "- Klip üretirken önce bana göster. Onayladığım klibi klip_gonder ile 4K sırasına yolla, klip_durum ile sırasını söyle, hazır olanı klip_indir ile filmin klasöründeki Film Deposu klasörüne indir.\n- Bu linki hafızaya kaydetme, başka sohbette kullanma.\n- Kısa ve sade Türkçe yaz.\n\nHazırsan kanalı aç ve bugün ne yapabileceğimizi söyle.";
 }
 function claude_kodu(string $adres): string
 {

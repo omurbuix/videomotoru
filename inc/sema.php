@@ -2,7 +2,7 @@
 // Veritabanını kendiliğinden yeni sürüme taşır. Her adım bir kez çalışır.
 declare(strict_types=1);
 
-const SEMA = 22;
+const SEMA = 23;
 
 function sutun_ekle(string $tablo, string $sutun, string $tanim): void
 {
@@ -192,6 +192,14 @@ function semayi_guncelle(): void
             db()->exec("CREATE TABLE IF NOT EXISTS giderler (id INT AUTO_INCREMENT PRIMARY KEY, kullanici_id INT NOT NULL, ad VARCHAR(60) NOT NULL, tutar DOUBLE NOT NULL, para VARCHAR(3) NOT NULL, aylik TINYINT NOT NULL DEFAULT 0, bas DATE NOT NULL, bit DATE NULL, KEY (kullanici_id), FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE) $e");
             db()->exec("CREATE TABLE IF NOT EXISTS hedefler (id INT AUTO_INCREMENT PRIMARY KEY, tur VARCHAR(10) NOT NULL, hedef BIGINT NOT NULL, bas DATE NOT NULL, bit DATE NOT NULL, acan INT NOT NULL, tamam DATETIME NULL) $e");
             sistem_yaz('sema', '22');
+        }
+        if ((int)sistem('sema', '1') < 23) {
+            $e = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+            db()->exec("CREATE TABLE IF NOT EXISTS isciler (id INT AUTO_INCREMENT PRIMARY KEY, kullanici_id INT NOT NULL, ad VARCHAR(60) NOT NULL, ozet CHAR(64) NOT NULL UNIQUE, surum VARCHAR(20) NOT NULL DEFAULT '', gpu VARCHAR(120) NOT NULL DEFAULT '', motor VARCHAR(60) NOT NULL DEFAULT '', hiz VARCHAR(200) NOT NULL DEFAULT '{}', hazir TINYINT NOT NULL DEFAULT 0, duraklat TINYINT NOT NULL DEFAULT 0, mesaj VARCHAR(200) NOT NULL DEFAULT '', olusma DATETIME NOT NULL, son DATETIME NULL, FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE) $e");
+            db()->exec("CREATE TABLE IF NOT EXISTS isci_kod (ozet CHAR(64) NOT NULL PRIMARY KEY, kullanici_id INT NOT NULL, bitis DATETIME NOT NULL, FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE) $e");
+            db()->exec("CREATE TABLE IF NOT EXISTS isci_deneme (ip CHAR(64) NOT NULL, zaman DATETIME NOT NULL, KEY (ip, zaman)) $e");
+            db()->exec("CREATE TABLE IF NOT EXISTS klipler (id INT AUTO_INCREMENT PRIMARY KEY, video_id INT NOT NULL, no INT NOT NULL, ad VARCHAR(200) NOT NULL, tarz VARCHAR(12) NOT NULL, durum VARCHAR(12) NOT NULL, boyut BIGINT NOT NULL, kaynak VARCHAR(60) NOT NULL DEFAULT '', sonuc VARCHAR(60) NOT NULL DEFAULT '', sonuc_boyut BIGINT NOT NULL DEFAULT 0, karsi VARCHAR(60) NOT NULL DEFAULT '', en INT NULL, boy INT NULL, kare INT NULL, isci_id INT NULL, islem CHAR(16) NOT NULL DEFAULT '', yuzde DOUBLE NOT NULL DEFAULT 0, asama VARCHAR(8) NOT NULL DEFAULT '', kalan INT NULL, hata VARCHAR(250) NOT NULL DEFAULT '', deneme INT NOT NULL DEFAULT 0, sira BIGINT NOT NULL DEFAULT 0, ekleyen INT NULL, olusma DATETIME NOT NULL, basla DATETIME NULL, bitti DATETIME NULL, islem_sn INT NULL, motor VARCHAR(60) NOT NULL DEFAULT '', indirildi DATETIME NULL, UNIQUE (video_id, no), KEY (durum, sira), FOREIGN KEY (video_id) REFERENCES videolar(id) ON DELETE CASCADE) $e");
+            sistem_yaz('sema', '23');
         }
     } finally {
         deger("SELECT RELEASE_LOCK('film_sema')");

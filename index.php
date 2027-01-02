@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'rakip', 'ekip', 'paylas', 'secenek', 'seri', 'gelir', 'yorum', 'analiz', 'veri', 'tahmin', 'lig', 'yaris', 'defter', 'gorsel', 'gizlilik', 'baslangic', 'kur', 'uye', 'api', 'claude', 'merkez', 'islemler', 'medya', 'sayfalar', 'mobil'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'rakip', 'ekip', 'paylas', 'secenek', 'seri', 'gelir', 'yorum', 'analiz', 'veri', 'tahmin', 'lig', 'yaris', 'defter', 'klip', 'klipekran', 'gorsel', 'gizlilik', 'baslangic', 'kur', 'uye', 'api', 'claude', 'merkez', 'islemler', 'medya', 'sayfalar', 'mobil'] as $d) require __DIR__ . "/inc/$d.php";
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -34,7 +34,7 @@ try {
         exit;
     }
     if (iki_var(ben()) && ben()['iki_yedek'] === null && !in_array($s, ['medya', 'ara', 'akis'], true)) { s_yedek(); exit; }
-    if (paylasim_bekler() && !in_array($s, ['medya', 'ara', 'akis', 'secenek', 'yt-donus'], true)) { s_paylas_ilk(); exit; }
+    if (paylasim_bekler() && !in_array($s, ['medya', 'ara', 'akis', 'secenek', 'klip-liste', 'yt-donus'], true)) { s_paylas_ilk(); exit; }
     if (PHP_SAPI !== 'cli' && sistem('site_adresi') !== site_adresi() && ben()['yonetici']) sistem_yaz('site_adresi', site_adresi());
     if ($s === '' && ben()['kur']) { s_kur(); exit; }
     match ($s) {
@@ -47,6 +47,9 @@ try {
         'surpriz' => s_surpriz(),
         'rakipler' => s_rakipler(),
         'ekip' => s_ekip(),
+        'klipler' => s_klipler(),
+        'klip-liste' => s_klip_liste(),
+        'klip-karsi' => s_klip_karsi(),
         'lig' => s_lig(),
         'karne' => s_karne(),
         'secenek' => s_secenek(),

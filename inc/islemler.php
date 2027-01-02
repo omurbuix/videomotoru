@@ -318,23 +318,18 @@ function yukle_basla(array $v, string $ad, int $boyut, string $iz): array
     return ['konum' => $devam ? filesize($yol) : 0, 'parca' => parca_boyutu()];
 }
 
-/** Tek parça ekler. Konum sunucudakiyle tutmazsa doğru konumu döner. */
-function i_yukle_parca(): void
+/** Gelen parçayı dosyanın sonuna ekler, yeni boyutu döner. İstenen konum tutmazsa doğrusunu 409 ile bildirir. */
+function parca_ekle(string $yol, int $toplam, int $istenen): int
 {
-    $v = videom_ekip((int)($_GET['id'] ?? 0));
-    session_write_close();
-    ignore_user_abort(true);
-    set_time_limit(300);
-    $yol = depo('yarim/' . $v['id'] . '.part');
-    if (!$v['yuk_boyut'] || !is_file($yol)) throw new Hata('Yükleme bulunamadı. Dosyayı yeniden seç.');
+    clearstatcache();
     $gelen = gelen_dosya();
     $uzunluk = filesize($gelen);
     $f = fopen($yol, 'r+b');
     if (!$f || !flock($f, LOCK_EX)) throw new Hata('Depoya yazılamıyor.');
     fseek($f, 0, SEEK_END);
     $konum = ftell($f);
-    if ((int)($_GET['konum'] ?? -1) !== $konum) json(['tamam' => false, 'konum' => $konum], 409);
-    if ($uzunluk < 1 || $konum + $uzunluk > $v['yuk_boyut']) throw new Hata('Parça boyutu geçerli değil.');
+    if ($istenen !== $konum) json(['tamam' => false, 'konum' => $konum], 409);
+    if ($uzunluk < 1 || $konum + $uzunluk > $toplam) throw new Hata('Parça boyutu geçerli değil.');
 
     $g = fopen($gelen, 'rb');
     $yazilan = @stream_copy_to_stream($g, $f);
@@ -344,6 +339,19 @@ function i_yukle_parca(): void
         throw new Hata('Parça yazılamadı, sunucuda yer kalmamış olabilir.', 507);
     }
     $konum += $yazilan;
+    fclose($f);
+    return $konum;
+}
+/** Tek parça ekler. Konum sunucudakiyle tutmazsa doğru konumu döner. */
+function i_yukle_parca(): void
+{
+    $v = videom_ekip((int)($_GET['id'] ?? 0));
+    session_write_close();
+    ignore_user_abort(true);
+    set_time_limit(300);
+    $yol = depo('yarim/' . $v['id'] . '.part');
+    if (!$v['yuk_boyut'] || !is_file($yol)) throw new Hata('Yükleme bulunamadı. Dosyayı yeniden seç.');
+    $konum = parca_ekle($yol, $v['yuk_boyut'], (int)($_GET['konum'] ?? -1));
     if ($konum === $v['yuk_boyut']) {
         yukle_bitir($v, $yol, (int)($_GET['sure'] ?? 0));
         if ($v['kullanici_id'] !== ben()['id']) bildir($v['kullanici_id'], 'ekipfilm-' . $v['id'] . '-' . time(), $v['kanal_ad'] . ': ' . ben()['ad'] . ' film yükledi', '“' . $v['baslik'] . '” yüklendi. Bakıp yayına hazır yapabilirsin.', 'index.php?s=video&id=' . $v['id']);

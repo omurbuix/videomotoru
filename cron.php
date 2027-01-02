@@ -2,7 +2,7 @@
 // Zamanlanmış görev: YouTube sayılarını, yeni videoları ve kapakları tazeler. Yalnızca komut satırından çalışır.
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'haber', 'rakip', 'ekip', 'paylas', 'secenek', 'seri', 'gelir', 'yorum', 'analiz', 'veri', 'tahmin', 'lig', 'yaris', 'defter', 'islemler', 'api'] as $d) require __DIR__ . "/inc/$d.php";
+foreach (['cekirdek', 'surpriz', 'sema', 'youtube', 'gonder', 'kazanc', 'bildirim', 'dogrulama', 'plan', 'uslup', 'otoyorum', 'haftaplan', 'ceviri', 'bakim', 'haber', 'rakip', 'ekip', 'paylas', 'secenek', 'seri', 'gelir', 'yorum', 'analiz', 'veri', 'tahmin', 'lig', 'yaris', 'defter', 'klip', 'klipekran', 'islemler', 'api'] as $d) require __DIR__ . "/inc/$d.php";
 semayi_guncelle();
 // "cron.php hizli": birkaç dakikada bir çalışır, yalnızca yeni yorumlara ve otomatik cevaplara bakar.
 if (($argv[1] ?? '') === 'hizli') {
@@ -38,6 +38,7 @@ uzak_topla(900);
 oto_gonder(2000);
 ceviri_oto();
 depo_temizle();
+klip_temizle();
 rakip_gunluk();
 plan_uyar();
 $yolla();

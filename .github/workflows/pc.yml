@@ -1,0 +1,61 @@
+# 4K programı: Windows'ta derler ve açıp dener. main dalında panelin sitesine koyar.
+name: Windows 4K programı
+on:
+  push:
+    branches: [pc-hazirlik, main]
+    paths: ['pc/**', '.github/workflows/pc.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pc-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  derle:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults: { run: { shell: bash, working-directory: pc } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.24', cache: false }
+      - name: Derle
+        run: |
+          go vet -unsafeptr=false .
+          go build -trimpath -ldflags "-s -w -H windowsgui -X main.surum=$(tr -d '\r\n' < SURUM)" -o FilmDeposu4K.exe .
+          sha256sum FilmDeposu4K.exe
+      - name: Aç ve dene
+        run: |
+          export FD_SESSIZ=1 FD_KOK="$(cygpath -w "$RUNNER_TEMP/kok")"
+          ./FilmDeposu4K.exe --sessiz &
+          for i in $(seq 60); do D=$(curl -s http://127.0.0.1:47850/durum || true); echo "$D" | grep -q '"hata":"[^"]' && break; echo "$D" | grep -q '"hazir":true' && break; sleep 3; done
+          echo "$D"
+          # Bu makinede ekran kartı yok: araçlar inmiş, motor denenmiş ve neden açılamadığı yazmış olmalı.
+          echo "$D" | grep -qE '"hazir":true|ekran kartı 4K motorunu açamadı'
+          curl -s http://127.0.0.1:47850/ | grep -q 'Film Deposu 4K'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:47850/baslat)" = 403
+          curl -s -X POST -H 'X-4K: 1' http://127.0.0.1:47850/baslat; MSYS_NO_PATHCONV=1 reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run' /v FilmDeposu4K
+          curl -s -X POST -H 'X-4K: 1' http://127.0.0.1:47850/baslat; ! MSYS_NO_PATHCONV=1 reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run' /v FilmDeposu4K
+          tasklist | grep -i FilmDeposu4K
+          export PATH="$(dirname "$(find "$RUNNER_TEMP/kok" -name ffmpeg.exe | head -1)"):$PATH"; go test -v . | tail -12
+      - uses: actions/upload-artifact@v4
+        with: { name: program, path: pc/FilmDeposu4K.exe, retention-days: 5 }
+  yayinla:
+    if: github.ref_name == 'main'
+    needs: derle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: program, path: /tmp/program }
+      - name: Siteye koy
+        env:
+          H: ${{ secrets.FTP_SERVER }}
+          U: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: bash pc/koy.sh /tmp/program/FilmDeposu4K.exe
+      - name: İnen dosya aynı mı
+        run: |
+          for i in 1 2 3 4 5 6; do curl -sSf --retry 3 https://video.ticaretmotoru.com/indir/FilmDeposu4K.exe -o /tmp/inen.exe && cmp /tmp/inen.exe /tmp/program/FilmDeposu4K.exe && break; sleep 10; done
+          cmp /tmp/inen.exe /tmp/program/FilmDeposu4K.exe

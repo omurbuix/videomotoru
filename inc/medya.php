@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 function medya_gonder(): never
 {
+    if (($_GET['t'] ?? '') === 'klip') klip_medya();
     $v = video_oku((int)($_GET['id'] ?? 0));
     session_write_close();
     $kapak = in_array($_GET['t'] ?? '', ['kapak', 'secenek'], true);
@@ -14,13 +15,18 @@ function medya_gonder(): never
     $yol = depo(($kapak ? 'kapak/' : 'video/') . $ad);
     if (!$ad || !is_file($yol)) { http_response_code(404); exit('Dosya bulunamadı.'); }
 
-    $boyut = filesize($yol);
     $uz = strtolower(pathinfo($v['dosya_adi'], PATHINFO_EXTENSION));
-    header('Content-Type: ' . ($kapak ? 'image/jpeg' : (UZANTILAR[$uz] ?? 'application/octet-stream')));
+    dosya_yolla($yol, $kapak ? 'image/jpeg' : (UZANTILAR[$uz] ?? 'application/octet-stream'), isset($_GET['indir']) ? $v['dosya_adi'] : '');
+}
+/** Dosyayı Range destekleyerek yollar. $ad verilirse indirme olarak. $bitince, son bayta kadar ulaşınca çalışır. */
+function dosya_yolla(string $yol, string $tur, string $ad = '', ?callable $bitince = null): never
+{
+    $boyut = filesize($yol);
+    header('Content-Type: ' . $tur);
     header('Cache-Control: private, max-age=86400');
     header('Accept-Ranges: bytes');
     header('X-Accel-Buffering: no');
-    if (isset($_GET['indir'])) header("Content-Disposition: attachment; filename=\"video.$uz\"; filename*=UTF-8''" . rawurlencode($v['dosya_adi']));
+    if ($ad !== '') header('Content-Disposition: attachment; filename="video.' . preg_replace('/[^a-z0-9]/i', '', pathinfo($ad, PATHINFO_EXTENSION)) . "\"; filename*=UTF-8''" . rawurlencode($ad));
     $bas = 0;
     $son = $boyut - 1;
     if (preg_match('/^bytes=(\d*)-(\d*)$/', $_SERVER['HTTP_RANGE'] ?? '', $m) && $m[1] . $m[2] !== '') {
@@ -45,5 +51,6 @@ function medya_gonder(): never
         flush();
         $kalan -= strlen($p);
     }
+    if ($bitince && $kalan <= 0 && $son === $boyut - 1 && !connection_aborted()) $bitince();
     exit;
 }
